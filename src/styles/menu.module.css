@@ -1,29 +1,3 @@
-:root {
-  --primary-color: #1d3557;
-  --secondary-color: #e9c46a;
-  --accent-color: #457b9d;
-  --light-bg: #f7f9fc;
-  --dark-bg: #0f2438;
-  --text-dark: #2c3e50;
-  --text-light: #f8f9fa;
-  --gold-accent: #d4af37;
-  --soft-border: #e2e8f0;
-
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.12);
-  
-  --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-medium: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-slow: 0.5s cubic-bezier(0.215, 0.61, 0.355, 1);
-  
-  --border-radius-sm: 4px;
-  --border-radius: 6px;
-  --border-radius-lg: 12px;
-  --border-radius-xl: 16px;
-}
-
 .header {
   display: flex;
   justify-content: space-between;

@@ -1,5 +1,6 @@
 // src/pages/_app.js
 import Head from 'next/head';
+import '@/styles/globals.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { GuestAuthProvider } from '@/context/GuestAuthContext';
 import { useEffect } from 'react';
