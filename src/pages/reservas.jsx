@@ -15,6 +15,7 @@ import {
   faChevronRight
 } from '@fortawesome/free-solid-svg-icons';
 import Menu from './menu';
+import ChatBot from './chatbot'; 
 import styles from '@/styles/reservas.module.css';
 
 export default function ReservasPage() {
@@ -470,6 +471,9 @@ export default function ReservasPage() {
       <footer className={styles.footer}>
         <p>&copy; {new Date().getFullYear()} Hotel Valle de los Celajes. Todos los derechos reservados.</p>
       </footer>
+
+      {/* Componente ChatBot integrado */}
+      <ChatBot />
     </div>
   );
 }

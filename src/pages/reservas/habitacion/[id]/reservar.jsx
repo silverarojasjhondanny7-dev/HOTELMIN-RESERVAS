@@ -14,7 +14,9 @@ import {
   faMoneyBillWave,
   faStickyNote,
   faArrowLeft,
-  faCheckCircle
+  faCheckCircle,
+  faSearch,
+  faExclamationCircle
 } from '@fortawesome/free-solid-svg-icons';
 import Menu from '../../../menu';
 import 'react-calendar/dist/Calendar.css';
@@ -28,7 +30,9 @@ export default function ReservarHabitacion() {
   const [bookedDates, setBookedDates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [error, setError] = useState(null);
+  const [searchError, setSearchError] = useState(null);
   const [success, setSuccess] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   
@@ -154,6 +158,64 @@ export default function ReservarHabitacion() {
       ...prev,
       [name]: value
     }));
+
+    // Limpiar errores de búsqueda cuando se modifique el documento
+    if (name === 'document') {
+      setSearchError(null);
+    }
+  };
+
+  // Función para buscar por DNI (copiada del RegisterModal)
+  const searchByDNI = async () => {
+    if (!guestData.document) {
+      setSearchError('Ingrese un número de DNI');
+      return;
+    }
+    
+    if (guestData.documentType !== 'DNI') {
+      setSearchError('Esta función solo está disponible para DNI');
+      return;
+    }
+    
+    if (guestData.document.length !== 8 || !/^\d+$/.test(guestData.document)) {
+      setSearchError('El DNI debe tener 8 dígitos numéricos');
+      return;
+    }
+    
+    try {
+      setSearching(true);
+      setSearchError(null);
+      
+      const response = await fetch('/api/searchDNI', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ dni: guestData.document })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Error al buscar datos del DNI');
+      }
+      
+      const data = await response.json();
+      
+      if (data.success && data.data) {
+        setGuestData(prev => ({
+          ...prev,
+          firstName: data.data.nombres || '',
+          lastName: `${data.data.apellido_paterno || ''} ${data.data.apellido_materno || ''}`.trim()
+        }));
+      } else {
+        setSearchError(data.message || 'No se encontraron datos para este DNI');
+      }
+    } catch (err) {
+      console.error('Error searching DNI:', err);
+      setSearchError(err.message || 'Error al buscar datos del DNI');
+    } finally {
+      setSearching(false);
+    }
   };
 
   const validateForm = () => {
@@ -260,6 +322,7 @@ export default function ReservarHabitacion() {
     );
   }
 
+    // Estructura HTML actualizada para el componente de reserva
   return (
     <div className={styles.container}>
       <Menu />
@@ -272,169 +335,230 @@ export default function ReservarHabitacion() {
       </div>
 
       <div className={styles.content}>
-        <div className={styles.roomInfo}>
-          <h3>{room?.NombreTipo}</h3>
-          <p>Capacidad: {room?.Capacidad} personas</p>
-          <p>Precio: S/ {room?.Precio} por noche</p>
+        <div className={styles.reservationCard}>
+          <div className={styles.roomHeader}>
+            <h2>{room?.NombreTipo}</h2>
+            <div className={styles.roomDetails}>
+              <div className={styles.roomDetail}>
+                <span className={styles.label}>Capacidad</span>
+                <span className={styles.value}>{room?.Capacidad} personas</span>
+              </div>
+              <div className={styles.roomDetail}>
+                <span className={styles.label}>Precio por noche</span>
+                <span className={styles.value}>S/ {room?.Precio}</span>
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className={styles.reservationForm}>
+            <div className={styles.formSection}>
+              <h3 className={styles.sectionTitle}>
+                <FontAwesomeIcon icon={faCalendarAlt} /> Fechas de Reserva
+              </h3>
+              <div className={styles.calendarContainer}>
+                <Calendar
+                  onChange={handleDateChange}
+                  value={selectedDates}
+                  selectRange={true}
+                  tileDisabled={tileDisabled}
+                  tileClassName={tileClassName}
+                  minDate={new Date()}
+                />
+                <div className={styles.calendarLegend}>
+                  <div className={styles.legendItem}>
+                    <div className={styles.availableColor}></div>
+                    <span>Disponible</span>
+                  </div>
+                  <div className={styles.legendItem}>
+                    <div className={styles.bookedColor}></div>
+                    <span>Reservado</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.formSection}>
+              <h3 className={styles.sectionTitle}>
+                <FontAwesomeIcon icon={faUser} /> Datos del Huésped
+              </h3>
+              
+              <div className={styles.formGrid}>
+                <div className={styles.formGroup}>
+                  <label>Tipo de Documento</label>
+                  <select 
+                    name="documentType" 
+                    value={guestData.documentType}
+                    onChange={handleInputChange}
+                    required
+                  >
+                    <option value="DNI">DNI</option>
+                    <option value="Pasaporte">Pasaporte</option>
+                    <option value="Otro">Otro</option>
+                  </select>
+                </div>
+                
+                <div className={styles.formGroup}>
+                  <label>
+                    <FontAwesomeIcon icon={faIdCard} /> Número de Documento
+                  </label>
+                  <div className={styles.documentInputWrapper}>
+                    <input 
+                      type="text" 
+                      name="document"
+                      value={guestData.document}
+                      onChange={handleInputChange}
+                      maxLength={13}
+                      disabled={searching}
+                      required
+                    />
+                    <button 
+                      type="button" 
+                      className={styles.searchButton}
+                      onClick={searchByDNI}
+                      disabled={searching || guestData.documentType !== 'DNI'}
+                      title="Buscar datos por DNI"
+                    >
+                      {searching ? (
+                        <FontAwesomeIcon icon={faSpinner} spin />
+                      ) : (
+                        <FontAwesomeIcon icon={faSearch} />
+                      )}
+                    </button>
+                  </div>
+                  {searchError && (
+                    <div className={styles.errorText}>
+                      <FontAwesomeIcon icon={faExclamationCircle} /> {searchError}
+                    </div>
+                  )}
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Nombres</label>
+                  <input 
+                    type="text" 
+                    name="firstName"
+                    value={guestData.firstName}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+                
+                <div className={styles.formGroup}>
+                  <label>Apellidos</label>
+                  <input 
+                    type="text" 
+                    name="lastName"
+                    value={guestData.lastName}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>
+                    <FontAwesomeIcon icon={faPhone} /> Teléfono
+                  </label>
+                  <input 
+                    type="tel" 
+                    name="phone"
+                    value={guestData.phone}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+                
+                <div className={styles.formGroup}>
+                  <label>
+                    <FontAwesomeIcon icon={faEnvelope} /> Email
+                  </label>
+                  <input 
+                    type="email" 
+                    name="email"
+                    value={guestData.email}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+
+                <div className={styles.formGroup + ' ' + styles.fullWidth}>
+                  <label>
+                    <FontAwesomeIcon icon={faMapMarkerAlt} /> Procedencia
+                  </label>
+                  <input 
+                    type="text" 
+                    name="origin"
+                    value={guestData.origin}
+                    onChange={handleInputChange}
+                    placeholder="Ciudad o país de origen"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.formSection}>
+              <h3 className={styles.sectionTitle}>
+                <FontAwesomeIcon icon={faStickyNote} /> Observaciones
+              </h3>
+              <div className={styles.formGroup}>
+                <textarea
+                  value={observations}
+                  onChange={(e) => setObservations(e.target.value)}
+                  placeholder="Comentarios adicionales (opcional)"
+                  rows={4}
+                />
+              </div>
+            </div>
+
+            <div className={styles.summary}>
+              <h3>
+                <FontAwesomeIcon icon={faMoneyBillWave} /> Resumen de Reserva
+              </h3>
+              {selectedDates[0] && selectedDates[1] && (
+                <div className={styles.summaryDetails}>
+                  <p>
+                    <span>Fecha de entrada:</span>
+                    <span>{selectedDates[0].toLocaleDateString()}</span>
+                  </p>
+                  <p>
+                    <span>Fecha de salida:</span>
+                    <span>{selectedDates[1].toLocaleDateString()}</span>
+                  </p>
+                  <p>
+                    <span>Número de noches:</span>
+                    <span>{Math.ceil((selectedDates[1] - selectedDates[0]) / (1000 * 60 * 60 * 24))}</span>
+                  </p>
+                  <p className={styles.total}>
+                    <span>Total a pagar:</span>
+                    <span>S/ {totalAmount.toFixed(2)}</span>
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {error && (
+              <div className={styles.errorMessage}>
+                <FontAwesomeIcon icon={faExclamationCircle} /> {error}
+              </div>
+            )}
+
+            <button 
+              type="submit" 
+              className={styles.reserveButton}
+              disabled={submitting || !selectedDates[0] || !selectedDates[1]}
+            >
+              {submitting ? (
+                <>
+                  <FontAwesomeIcon icon={faSpinner} spin /> Procesando reserva...
+                </>
+              ) : (
+                <>
+                  <FontAwesomeIcon icon={faCalendarAlt} /> Confirmar Reserva
+                </>
+              )}
+            </button>
+          </form>
         </div>
-
-        <form onSubmit={handleSubmit} className={styles.reservationForm}>
-          <div className={styles.formSection}>
-            <h3><FontAwesomeIcon icon={faCalendarAlt} /> Fechas de Reserva</h3>
-            <div className={styles.calendarContainer}>
-              <Calendar
-                onChange={handleDateChange}
-                value={selectedDates}
-                selectRange={true}
-                tileDisabled={tileDisabled}
-                tileClassName={tileClassName}
-                minDate={new Date()}
-              />
-              <div className={styles.calendarLegend}>
-                <div className={styles.legendItem}>
-                  <div className={styles.availableColor}></div>
-                  <span>Disponible</span>
-                </div>
-                <div className={styles.legendItem}>
-                  <div className={styles.bookedColor}></div>
-                  <span>Reservado</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.formSection}>
-            <h3><FontAwesomeIcon icon={faUser} /> Datos del Huésped</h3>
-            
-            <div className={styles.formRow}>
-              <div className={styles.formGroup}>
-                <label>Tipo de Documento</label>
-                <select 
-                  name="documentType" 
-                  value={guestData.documentType}
-                  onChange={handleInputChange}
-                  required
-                >
-                  <option value="DNI">DNI</option>
-                  <option value="Pasaporte">Pasaporte</option>
-                  <option value="Otro">Otro</option>
-                </select>
-              </div>
-              <div className={styles.formGroup}>
-                <label><FontAwesomeIcon icon={faIdCard} /> Número de Documento</label>
-                <input 
-                  type="text" 
-                  name="document"
-                  value={guestData.document}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className={styles.formRow}>
-              <div className={styles.formGroup}>
-                <label>Nombres</label>
-                <input 
-                  type="text" 
-                  name="firstName"
-                  value={guestData.firstName}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-              <div className={styles.formGroup}>
-                <label>Apellidos</label>
-                <input 
-                  type="text" 
-                  name="lastName"
-                  value={guestData.lastName}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className={styles.formRow}>
-              <div className={styles.formGroup}>
-                <label><FontAwesomeIcon icon={faPhone} /> Teléfono</label>
-                <input 
-                  type="tel" 
-                  name="phone"
-                  value={guestData.phone}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-              <div className={styles.formGroup}>
-                <label><FontAwesomeIcon icon={faEnvelope} /> Email</label>
-                <input 
-                  type="email" 
-                  name="email"
-                  value={guestData.email}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className={styles.formGroup}>
-              <label><FontAwesomeIcon icon={faMapMarkerAlt} /> Procedencia</label>
-              <input 
-                type="text" 
-                name="origin"
-                value={guestData.origin}
-                onChange={handleInputChange}
-                placeholder="Ciudad o país de origen"
-                required
-              />
-            </div>
-          </div>
-
-          <div className={styles.formSection}>
-            <h3><FontAwesomeIcon icon={faStickyNote} /> Observaciones</h3>
-            <textarea
-              value={observations}
-              onChange={(e) => setObservations(e.target.value)}
-              placeholder="Comentarios adicionales (opcional)"
-              rows={3}
-            />
-          </div>
-
-          <div className={styles.summary}>
-            <h3><FontAwesomeIcon icon={faMoneyBillWave} /> Resumen</h3>
-            {selectedDates[0] && selectedDates[1] && (
-              <div className={styles.summaryDetails}>
-                <p>Entrada: {selectedDates[0].toLocaleDateString()}</p>
-                <p>Salida: {selectedDates[1].toLocaleDateString()}</p>
-                <p>Noches: {Math.ceil((selectedDates[1] - selectedDates[0]) / (1000 * 60 * 60 * 24))}</p>
-                <p className={styles.total}>Total: S/ {totalAmount.toFixed(2)}</p>
-              </div>
-            )}
-          </div>
-
-          {error && (
-            <div className={styles.errorMessage}>
-              {error}
-            </div>
-          )}
-
-          <button 
-            type="submit" 
-            className={styles.reserveButton}
-            disabled={submitting || !selectedDates[0] || !selectedDates[1]}
-          >
-            {submitting ? (
-              <>
-                <FontAwesomeIcon icon={faSpinner} spin /> Procesando...
-              </>
-            ) : (
-              <>
-                <FontAwesomeIcon icon={faCalendarAlt} /> Confirmar Reserva
-              </>
-            )}
-          </button>
-        </form>
       </div>
     </div>
   );
