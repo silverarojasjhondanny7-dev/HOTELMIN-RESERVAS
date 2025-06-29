@@ -53,26 +53,14 @@ export default function ReservarHabitacion() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        console.log('Verificando autenticación...');
-        console.log('URL actual:', window.location.href);
-        console.log('Cookies disponibles:', document.cookie);
-        
         const response = await fetch('/api/guest-auth', {
           method: 'GET',
-          credentials: 'include',
-          headers: {
-            'Cache-Control': 'no-cache',
-          },
+          credentials: 'include'
         });
         
-        console.log('Response status:', response.status);
-        console.log('Response headers:', Object.fromEntries(response.headers.entries()));
-        
         const data = await response.json();
-        console.log('Response data:', data);
         
         if (data.guest) {
-          console.log('Usuario autenticado:', data.guest);
           setIsAuthenticated(true);
           // Prellenar datos del huésped si está autenticado
           setGuestData(prev => ({
@@ -91,10 +79,7 @@ export default function ReservarHabitacion() {
             await fetchBookedDates();
           }
         } else {
-          console.log('Usuario no autenticado, redirigiendo...');
-          const redirectUrl = `/login?redirect=${encodeURIComponent(router.asPath)}`;
-          console.log('Redirect URL:', redirectUrl);
-          router.push(redirectUrl);
+          router.push(`/login?redirect=${encodeURIComponent(router.asPath)}`);
         }
       } catch (err) {
         console.error('Error verificando autenticación:', err);
