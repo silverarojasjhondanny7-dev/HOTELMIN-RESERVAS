@@ -35,6 +35,7 @@ export default function ReservarHabitacion() {
   const [searchError, setSearchError] = useState(null);
   const [success, setSuccess] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [debugInfo, setDebugInfo] = useState(null);
   
   const [selectedDates, setSelectedDates] = useState([null, null]);
   const [guestData, setGuestData] = useState({
@@ -53,16 +54,37 @@ export default function ReservarHabitacion() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
+        console.log('Verificando autenticación...');
+        
         const response = await fetch('/api/guest-auth', {
           method: 'GET',
-          credentials: 'include'
+          credentials: 'include',
+          headers: {
+            'Cache-Control': 'no-cache',
+            'Pragma': 'no-cache'
+          }
         });
         
+        console.log('Response status:', response.status);
+        console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+        
         const data = await response.json();
+        console.log('Response data:', data);
+        
+        // Debug info para desarrollo
+        setDebugInfo({
+          status: response.status,
+          hasGuest: !!data.guest,
+          cookies: document.cookie,
+          userAgent: navigator.userAgent,
+          location: window.location.href
+        });
         
         if (data.guest) {
+          console.log('Usuario autenticado:', data.guest);
           setIsAuthenticated(true);
-          // Prellenar datos del huésped si está autenticado
+          
+          // Prellenar datos del huésped
           setGuestData(prev => ({
             ...prev,
             documentType: data.guest.tipoDocumento || 'DNI',
@@ -79,15 +101,34 @@ export default function ReservarHabitacion() {
             await fetchBookedDates();
           }
         } else {
-          router.push(`/login?redirect=${encodeURIComponent(router.asPath)}`);
+          console.log('❌ Usuario no autenticado, redirigiendo...');
+          const currentPath = router.asPath;
+          const redirectUrl = `/login?redirect=${encodeURIComponent(currentPath)}`;
+          console.log('🔄 Redirect URL:', redirectUrl);
+          
+          // Pequeño delay para permitir que se muestre el debug
+          setTimeout(() => {
+            router.push(redirectUrl);
+          }, process.env.NODE_ENV === 'development' ? 2000 : 100);
         }
       } catch (err) {
-        console.error('Error verificando autenticación:', err);
-        router.push(`/login?redirect=${encodeURIComponent(router.asPath)}`);
+        console.error('💥 Error verificando autenticación:', err);
+        setDebugInfo({
+          error: err.message,
+          stack: err.stack,
+          cookies: document.cookie,
+          location: window.location.href
+        });
+        
+        setTimeout(() => {
+          router.push(`/login?redirect=${encodeURIComponent(router.asPath)}`);
+        }, process.env.NODE_ENV === 'development' ? 2000 : 100);
       }
     };
     
-    checkAuth();
+    if (router.isReady) {
+      checkAuth();
+    }
   }, [id, router]);
 
   useEffect(() => {
@@ -284,6 +325,30 @@ export default function ReservarHabitacion() {
       setSubmitting(false);
     }
   };
+
+  if (process.env.NODE_ENV === 'development' && debugInfo && !isAuthenticated) {
+    return (
+      <div className={styles.container}>
+        <Menu />
+        <div className={styles.loadingContainer}>
+          <h2>🔍 Debug Info (Development)</h2>
+          <pre style={{ 
+            background: '#f5f5f5', 
+            padding: '20px', 
+            borderRadius: '8px',
+            fontSize: '12px',
+            textAlign: 'left',
+            overflow: 'auto',
+            maxHeight: '400px'
+          }}>
+            {JSON.stringify(debugInfo, null, 2)}
+          </pre>
+          <p>Redirigiendo al login en 2 segundos...</p>
+          <FontAwesomeIcon icon={faSpinner} spin className={styles.spinner} />
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (
