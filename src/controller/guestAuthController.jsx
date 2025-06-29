@@ -1,4 +1,3 @@
-// controller/guestAuthController.js 
 import bcrypt from 'bcryptjs';
 import Guest from '@/models/Guest';
 
@@ -28,20 +27,17 @@ const guestAuthController = {
 
       const { password: _, ...guestWithoutPassword } = guest;
       
-      // Configuración mejorada de cookies para producción
+      // Configuración mejorada de la cookie para producción
       const isProduction = process.env.NODE_ENV === 'production';
-      const cookieValue = JSON.stringify(guestWithoutPassword);
+      const cookieOptions = {
+        path: '/',
+        httpOnly: true,
+        sameSite: isProduction ? 'none' : 'lax',
+        secure: isProduction,
+        maxAge: 30 * 24 * 60 * 60 // 30 días
+      };
       
-      const cookieOptions = [
-        `guestSession=${cookieValue}`,
-        'Path=/',
-        'HttpOnly',
-        'Max-Age=86400', // 24 horas
-        isProduction ? 'Secure' : '',
-        isProduction ? 'SameSite=None' : 'SameSite=Lax'
-      ].filter(Boolean).join('; ');
-      
-      res.setHeader('Set-Cookie', cookieOptions);
+      res.setHeader('Set-Cookie', `guestSession=${JSON.stringify(guestWithoutPassword)}; ${Object.entries(cookieOptions).map(([key, val]) => `${key}=${val}`).join('; ')}`);
       
       res.status(200).json({ 
         message: 'Login exitoso', 

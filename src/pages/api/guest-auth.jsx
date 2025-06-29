@@ -1,4 +1,4 @@
-// pages/api/guest-auth.js - VERSIÓN CORREGIDA
+// pages/api/guest-auth.js
 import guestAuthController from '@/controller/guestAuthController';
 import googleAuthController from '@/controller/googleAuthController';
 
@@ -13,18 +13,10 @@ export default function handler(req, res) {
         case 'google':
           return googleAuthController.callback(req, res);
         case 'logout':
-          // Configuración mejorada para logout
-          const isProduction = process.env.NODE_ENV === 'production';
-          const cookieOptions = [
-            'guestSession=',
-            'Path=/',
-            'HttpOnly',
-            'Max-Age=0',
-            isProduction ? 'Secure' : '',
-            isProduction ? 'SameSite=None' : 'SameSite=Lax'
-          ].filter(Boolean).join('; ');
-          
-          res.setHeader('Set-Cookie', cookieOptions);
+          res.setHeader('Set-Cookie', [
+            'guestSession=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0',
+            'next-auth.session-token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
+          ]);
           return res.status(200).json({ message: 'Sesión cerrada' });
         default:
           return res.status(400).json({ message: 'Acción no válida' });
@@ -37,18 +29,6 @@ export default function handler(req, res) {
           return res.status(200).json({ guest: guestData });
         } catch (error) {
           console.error('Error parsing guest cookie:', error);
-          // Limpiar cookie corrupta
-          const isProduction = process.env.NODE_ENV === 'production';
-          const cookieOptions = [
-            'guestSession=',
-            'Path=/',
-            'HttpOnly',
-            'Max-Age=0',
-            isProduction ? 'Secure' : '',
-            isProduction ? 'SameSite=None' : 'SameSite=Lax'
-          ].filter(Boolean).join('; ');
-          
-          res.setHeader('Set-Cookie', cookieOptions);
         }
       }
       return res.status(401).json({ message: 'No autenticado' });

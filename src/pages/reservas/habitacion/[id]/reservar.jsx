@@ -54,37 +54,23 @@ export default function ReservarHabitacion() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        console.log('Verificando autenticación...');
-        
         const response = await fetch('/api/guest-auth', {
           method: 'GET',
           credentials: 'include',
           headers: {
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
-          }
+            'Content-Type': 'application/json',
+          },
         });
         
-        console.log('Response status:', response.status);
-        console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+        if (!response.ok) {
+          throw new Error('No autenticado');
+        }
         
         const data = await response.json();
-        console.log('Response data:', data);
-        
-        // Debug info para desarrollo
-        setDebugInfo({
-          status: response.status,
-          hasGuest: !!data.guest,
-          cookies: document.cookie,
-          userAgent: navigator.userAgent,
-          location: window.location.href
-        });
         
         if (data.guest) {
-          console.log('Usuario autenticado:', data.guest);
           setIsAuthenticated(true);
-          
-          // Prellenar datos del huésped
+          // Prellenar datos del huésped si está autenticado
           setGuestData(prev => ({
             ...prev,
             documentType: data.guest.tipoDocumento || 'DNI',
@@ -101,36 +87,16 @@ export default function ReservarHabitacion() {
             await fetchBookedDates();
           }
         } else {
-          console.log('❌ Usuario no autenticado, redirigiendo...');
-          const currentPath = router.asPath;
-          const redirectUrl = `/login?redirect=${encodeURIComponent(currentPath)}`;
-          console.log('🔄 Redirect URL:', redirectUrl);
-          
-          // Pequeño delay para permitir que se muestre el debug
-          setTimeout(() => {
-            router.push(redirectUrl);
-          }, process.env.NODE_ENV === 'development' ? 2000 : 100);
+          throw new Error('No autenticado');
         }
       } catch (err) {
-        console.error('💥 Error verificando autenticación:', err);
-        setDebugInfo({
-          error: err.message,
-          stack: err.stack,
-          cookies: document.cookie,
-          location: window.location.href
-        });
-        
-        setTimeout(() => {
-          router.push(`/login?redirect=${encodeURIComponent(router.asPath)}`);
-        }, process.env.NODE_ENV === 'development' ? 2000 : 100);
+        console.error('Error verificando autenticación:', err);
+        router.push(`/login?redirect=${encodeURIComponent(router.asPath)}`);
       }
     };
     
-    if (router.isReady) {
-      checkAuth();
-    }
+    checkAuth();
   }, [id, router]);
-
   useEffect(() => {
     if (selectedDates[0] && selectedDates[1] && room) {
       const days = Math.ceil((selectedDates[1] - selectedDates[0]) / (1000 * 60 * 60 * 24));
