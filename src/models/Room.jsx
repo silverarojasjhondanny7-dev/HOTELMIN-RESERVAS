@@ -1,5 +1,5 @@
 // src/models/Room.js
-import pool from '@/utils/db.js';
+import pool from '@/utils/db';
 
 export default class Room {
   static async getAllAvailableRooms() {

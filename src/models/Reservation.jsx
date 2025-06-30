@@ -1,5 +1,5 @@
 // src/models/Reservation.js
-import pool from '@/utils/db.js';
+import pool from '@/utils/db';
 
 export default class Reservation {
   static async getBookedDates(roomId) {

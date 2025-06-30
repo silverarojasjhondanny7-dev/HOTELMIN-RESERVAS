@@ -1,6 +1,6 @@
 // src/services/chatbotService.js
 import { Groq } from 'groq-sdk';
-import pool from '@/utils/db.js';
+import pool from '@/utils/db';
 
 class ChatbotService {
   constructor() {
@@ -8,7 +8,6 @@ class ChatbotService {
       apiKey: process.env.GROQ_API_KEY,
     });
     
-    // Schema de la base de datos para el contexto del AI
     this.dbSchema = `
     Base de datos del Hotel (SOLO CONSULTAS DE LECTURA):
     
@@ -27,36 +26,32 @@ class ChatbotService {
     ESTADOS DE ESTANCIA: 'Reservada', 'Activa', 'Finalizada', 'Cancelada'
     TIPOS DE ESTANCIA: 'Reserva', 'Alquiler'
     
-    NOTA IMPORTANTE: 
-    - SOLO consultas SELECT permitidas
-    - Para habitaciones disponibles: WHERE eh.NombreEstado = 'Disponible'
-    - Para verificar disponibilidad por fechas, excluir habitaciones con estancias activas
-    - Los precios están en soles peruanos (S/)
-    - NO incluir información sensible como usuarios, empleados, pagos específicos
+    REGLAS IMPORTANTES:
+    1. Solo proporcionar información que exista en la base de datos
+    2. Los precios están en soles peruanos (S/)
+    3. No inventar información que no esté en los datos proporcionados
+    4. Para disponibilidad, verificar siempre el estado y las fechas
+    5. Usar formato de fecha 'YYYY-MM-DD' para consultas
     `;
   }
 
   async processMessage(message, conversationHistory = []) {
     try {
-      // Determinar si necesita hacer consulta a la BD
       const needsDatabase = await this.determineIfNeedsDatabase(message);
       
       let context = '';
       let sqlQuery = null;
       
       if (needsDatabase) {
-        // Generar consulta SQL
         sqlQuery = await this.generateSQLQuery(message);
         console.log('SQL Query generada:', sqlQuery);
         
         if (sqlQuery) {
-          // Ejecutar consulta
           const queryResult = await this.executeQuery(sqlQuery);
-          context = `Datos de la base de datos: ${JSON.stringify(queryResult)}`;
+          context = this.formatQueryResultForContext(queryResult);
         }
       }
       
-      // Generar respuesta del chatbot
       const response = await this.generateResponse(message, context, conversationHistory);
       
       return {
@@ -69,7 +64,7 @@ class ChatbotService {
       console.error('Error en chatbot:', error);
       return {
         success: false,
-        message: 'Lo siento, ocurrió un error procesando tu consulta. ¿Podrías reformular tu pregunta?'
+        message: 'Lo siento, ocurrió un error procesando tu consulta. Por favor, inténtalo de nuevo.'
       };
     }
   }
@@ -156,10 +151,8 @@ class ChatbotService {
       return null;
     }
     
-    // Limpiar el SQL de cualquier formato markdown
     sqlQuery = this.cleanSQLQuery(sqlQuery);
     
-    // Validación básica de seguridad
     if (this.isValidQuery(sqlQuery)) {
       return sqlQuery;
     }
@@ -168,16 +161,10 @@ class ChatbotService {
   }
 
   cleanSQLQuery(sqlQuery) {
-    // Remover bloques de código markdown
     sqlQuery = sqlQuery.replace(/```sql\n?/gi, '');
     sqlQuery = sqlQuery.replace(/```\n?/g, '');
-    
-    // Remover saltos de línea extra y espacios
     sqlQuery = sqlQuery.trim();
-    
-    // Remover comentarios
     sqlQuery = sqlQuery.replace(/--.*$/gm, '');
-    
     return sqlQuery;
   }
 
@@ -186,17 +173,14 @@ class ChatbotService {
     const sensitive = ['Usuario', 'Empleado', 'Pago', 'clave', 'password'];
     const upperQuery = query.toUpperCase();
     
-    // Verificar comandos peligrosos
     if (dangerous.some(word => upperQuery.includes(word))) {
       return false;
     }
     
-    // Verificar tablas sensibles
     if (sensitive.some(word => upperQuery.includes(word.toUpperCase()))) {
       return false;
     }
     
-    // Debe empezar con SELECT
     if (!upperQuery.trim().startsWith('SELECT')) {
       return false;
     }
@@ -214,52 +198,65 @@ class ChatbotService {
     }
   }
 
+  formatQueryResultForContext(data) {
+    if (!data || data.length === 0) return 'No se encontraron resultados en la base de datos';
+    
+    const limitedData = data.slice(0, 10);
+    
+    const formattedData = limitedData.map(item => {
+      return Object.entries(item)
+        .map(([key, value]) => `${key}: ${value}`)
+        .join(', ');
+    }).join('\n');
+    
+    return `Datos relevantes de la base de datos:\n${formattedData}`;
+  }
+
   async generateResponse(message, context, conversationHistory) {
     const historyText = conversationHistory
-      .slice(-4) // Reducido a 4 mensajes para mantener contexto sin sobrecargar
+      .slice(-4)
       .map(msg => `${msg.role}: ${msg.content}`)
       .join('\n');
 
     const prompt = `
-    Eres HotelBot, un asistente virtual amigable y profesional del hotel. 
-    
-    INSTRUCCIONES DE RESPUESTA:
-    1. Sé claro y útil, pero sin ser demasiado extenso (4-6 oraciones está bien)
-    2. Usa un tono amigable y profesional
-    3. Cuando tengas datos específicos, preséntalos de forma organizada
-    4. Los precios siempre en soles peruanos (S/)
-    5. Si hay múltiples opciones, muestra las más relevantes
-    6. Para reservas: "Puedes hacer tu reserva directamente desde nuestra página web" o "Te ayudo a encontrar opciones, luego puedes reservar en nuestra web"
-    7. Si no tienes datos específicos, ofrece ayuda general
-    8. Evita repetir información obvia del contexto
-    9. Si hay habitaciones disponibles para fechas específicas, muéstralas claramente
-    10. Sé hospitalario pero eficiente
-    
-    INFORMACIÓN GENERAL DEL HOTEL:
-    - Ofrecemos diferentes tipos de habitaciones con diversos precios
-    - Contamos con servicios adicionales y productos
-    - Atendemos reservas y alquileres las 24 horas
-    - Las reservas se pueden hacer a través de nuestra página web
-    
-    ${context ? `DATOS DE LA BASE DE DATOS: ${context}` : ''}
-    
-    ${historyText ? `CONVERSACIÓN PREVIA:\n${historyText}` : ''}
-    
-    MENSAJE DEL USUARIO: "${message}"
-    
-    Respuesta amigable y útil:`;
+    Eres HotelBot, el asistente virtual oficial del hotel. Responde de manera profesional, precisa y estructurada.
+
+    INSTRUCCIONES:
+    1. Usa un tono formal pero amable
+    2. Solo proporciona información que exista en los datos de contexto
+    3. Si no hay datos, indica claramente que no se encontró información
+    4. Organiza la información en listas o puntos cuando sea apropiado
+    5. Los precios siempre en soles (S/)
+    6. No uses markdown (**texto**) ni formatos especiales
+    7. Sé conciso pero completo (4-6 oraciones máximo)
+    8. Para reservas, guía al usuario al sitio web oficial
+
+    ${context ? `CONTEXTO ACTUAL:\n${context}` : 'NO hay datos disponibles en la base de datos para esta consulta'}
+
+    ${historyText ? `HISTORIAL RECIENTE:\n${historyText}` : ''}
+
+    Mensaje del usuario: "${message}"
+
+    Respuesta estructurada y profesional:`;
 
     const completion = await this.groq.chat.completions.create({
       messages: [{ role: 'user', content: prompt }],
       model: 'llama-3.3-70b-versatile',
-      temperature: 0.6, // Un poco más de variedad en las respuestas
-      max_tokens: 500 // Aumentado para respuestas más completas pero no excesivas
+      temperature: 0.3,
+      max_tokens: 500
     });
 
-    return completion.choices[0]?.message?.content?.trim();
+    return this.cleanResponse(completion.choices[0]?.message?.content?.trim());
   }
 
-  // Métodos específicos para funcionalidades comunes
+  cleanResponse(response) {
+    return response
+      .replace(/\*\*/g, '')
+      .replace(/\*/g, '')
+      .replace(/`/g, '')
+      .replace(/\[.*?\]\(.*?\)/g, '');
+  }
+
   async getAvailableRooms(checkIn = null, checkOut = null) {
     let query = `
       SELECT 
