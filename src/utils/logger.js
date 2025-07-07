@@ -11,12 +11,6 @@ const LOG_LEVELS = {
 class Logger {
   static log(level, message, data = null) {
     const timestamp = new Date().toISOString();
-    const logEntry = {
-      timestamp,
-      level,
-      message,
-      data
-    };
 
     // En desarrollo, mostrar en consola
     if (process.env.NODE_ENV === 'development') {
@@ -25,6 +19,8 @@ class Logger {
 
     // En producción, aquí se podría enviar a un servicio de logging
     // como LogRocket, Sentry, etc.
+    // const logEntry = { timestamp, level, message, data };
+    // sendToLoggingService(logEntry);
   }
 
   static error(message, error = null) {

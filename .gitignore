@@ -39,3 +39,54 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# uploads y archivos de usuario
+/public/uploads/*
+!/public/uploads/.gitkeep
+
+# IDE y editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# archivos temporales
+*.tmp
+*.temp
+.cache/
+
+# archivos de sistema
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# archivos de backup
+*.bak
+*.backup
+*.old
+
+# archivos de configuración local
+config.local.js
+config.local.json
+
+# certificados y claves
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# archivos de base de datos locales
+*.sqlite
+*.sqlite3
+*.db

@@ -1,4 +1,5 @@
 // scripts/verify-mercadopago-config.js
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 require('dotenv').config();
 
 function verifyMercadoPagoConfig() {
