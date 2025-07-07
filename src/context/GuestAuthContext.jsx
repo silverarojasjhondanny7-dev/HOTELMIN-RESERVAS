@@ -93,7 +93,11 @@ export const GuestAuthProvider = ({ children }) => {
       if (response.ok) {
         setGuest(data.guest);
         localStorage.setItem('guest', JSON.stringify(data.guest));
-        router.push('/reservas');
+        
+        // Verificar si hay un parámetro de redirección
+        const redirectUrl = router.query.redirect || '/reservas';
+        router.push(redirectUrl);
+        
         return { success: true };
       } else {
         throw new Error(data.message || 'Error al iniciar sesión');
@@ -109,9 +113,12 @@ export const GuestAuthProvider = ({ children }) => {
   const loginWithGoogle = async () => {
     setLoading(true);
     try {
+      // Verificar si hay un parámetro de redirección
+      const redirectUrl = router.query.redirect || '/reservas';
+      
       await signIn('google', { 
         redirect: true,
-        callbackUrl: '/reservas' 
+        callbackUrl: redirectUrl 
       });
       
       // Esta parte no se ejecutará de inmediato debido al redirect
@@ -149,7 +156,8 @@ export const GuestAuthProvider = ({ children }) => {
       loginWithGoogle,
       logout,
       loading,
-      isAuthenticated: !!guest
+      isAuthenticated: !!guest,
+      checkSession
     }}>
       {children}
     </GuestAuthContext.Provider>

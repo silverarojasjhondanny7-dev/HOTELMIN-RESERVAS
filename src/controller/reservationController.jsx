@@ -59,28 +59,46 @@ export const createReservation = async (req, res) => {
   try {
     const reservationData = req.body;
     
-    const required = ['roomId', 'guestData', 'checkIn', 'checkOut', 'totalAmount'];
-    for (const field of required) {
-      if (!reservationData[field]) {
-        return res.status(400).json({
-          success: false,
-          message: `Campo requerido: ${field}`
-        });
+    // Validar datos requeridos
+    if (!reservationData.roomId || !reservationData.checkIn || !reservationData.checkOut) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Datos de reserva incompletos' 
+      });
+    }
+
+    // Extraer accountId de las cookies de sesión si es un usuario web
+    let accountId = null;
+    if (req.cookies && req.cookies.guestSession) {
+      try {
+        const guestSession = JSON.parse(req.cookies.guestSession);
+        if (guestSession.IDCuenta) {
+          accountId = guestSession.IDCuenta;
+        }
+      } catch (error) {
+        console.log('No se pudo extraer accountId de la sesión:', error.message);
       }
     }
-    
-    const result = await Reservation.createReservation(reservationData);
+
+    // Agregar accountId a los datos de reserva
+    const reservationDataWithAccount = {
+      ...reservationData,
+      accountId
+    };
+
+    const result = await Reservation.createReservation(reservationDataWithAccount);
     
     if (!result.success) {
       return res.status(400).json(result);
     }
     
-    res.status(201).json(result);
+    return res.status(201).json(result);
+    
   } catch (error) {
     console.error('Error en createReservation:', error);
-    res.status(500).json({ 
+    return res.status(500).json({ 
       success: false, 
-      message: 'Error al crear la reserva' 
+      message: 'Error interno del servidor' 
     });
   }
 };

@@ -9,7 +9,8 @@ import {
   faTimes,
   faHome,
   faCalendarAlt,
-  faEnvelope
+  faEnvelope,
+  faHistory
 } from '@fortawesome/free-solid-svg-icons';
 import styles from '@/styles/menu.module.css';
 
@@ -154,6 +155,11 @@ export default function Menu() {
                             <FontAwesomeIcon icon={faUserCircle} /> Mi Perfil
                           </span>
                         </Link>
+                        <Link href="/mis-reservas">
+                          <span className={styles.dropdownItem}>
+                            <FontAwesomeIcon icon={faHistory} /> Mis Reservas
+                          </span>
+                        </Link>
                         <button onClick={logout} className={styles.dropdownItem}>
                           <FontAwesomeIcon icon={faSignOutAlt} /> Cerrar sesión
                         </button>
@@ -244,6 +250,12 @@ export default function Menu() {
                       <span className={styles.mobileUserAction}>
                         <FontAwesomeIcon icon={faUserCircle} />
                         <span>Mi Perfil</span>
+                      </span>
+                    </Link>
+                    <Link href="/mis-reservas" onClick={closeMobileMenu}>
+                      <span className={styles.mobileUserAction}>
+                        <FontAwesomeIcon icon={faHistory} />
+                        <span>Mis Reservas</span>
                       </span>
                     </Link>
                     <button 

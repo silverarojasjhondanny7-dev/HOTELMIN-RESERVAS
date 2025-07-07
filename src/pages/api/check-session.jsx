@@ -26,6 +26,7 @@ export default async function handler(req, res) {
     if (session?.user?.email) {
       try {
         const guest = await Guest.findByEmail(session.user.email);
+        
         if (guest) {
           const { password, ...guestWithoutPassword } = guest;
           guestData = guestWithoutPassword;

@@ -15,6 +15,31 @@
   color: white;
   position: relative;
   overflow: hidden;
+}
+
+.heroActions {
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.heroButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 0.75rem 1.5rem;
+  border-radius: 2rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.heroButton:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
   box-shadow: 0 3px 15px rgba(0, 0, 0, 0.1);
 }
 

@@ -19,6 +19,7 @@ export default function GuestLogin() {
     setError('');
     const result = await login({ email, password });
     if (!result.success) setError(result.error);
+    // La redirección se maneja en el contexto de autenticación
   };
 
   const handleGoogleLogin = async () => {
@@ -162,7 +163,7 @@ export default function GuestLogin() {
 
             <div className="text-center mt-4">
               <p className="text-muted small" style={{ fontSize: '0.75rem' }}>
-                © {currentYear} Hotel valle de los celajes. Todos los derechos reservados.
+                © {currentYear} Hotel. Todos los derechos reservados.
               </p>
             </div>
           </div>

@@ -5,14 +5,16 @@ export default async function handler(req, res) {
 
     const { dni } = req.body;
 
-    if (!dni || dni.length !== 8 || !/^\d+$/.test(dni)) {
+    // Validar DNI: debe tener 8 dígitos
+    if (!dni || !/^\d{8}$/.test(dni)) {
         return res.status(400).json({ 
         success: false, 
-        message: 'El DNI debe tener 8 dígitos numéricos' 
+        message: 'El DNI debe contener exactamente 8 dígitos' 
         });
     }
 
     try {
+        // Consultar la API de RENIEC
         const apiToken = process.env.APIPERU_API_TOKEN;
 
         if (!apiToken) {

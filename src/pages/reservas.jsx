@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
+import { useGuestAuth } from '@/context/GuestAuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faSpinner,
@@ -12,13 +14,15 @@ import {
   faSortAmountDown,
   faInfoCircle,
   faChevronLeft,
-  faChevronRight
+  faChevronRight,
+  faHistory
 } from '@fortawesome/free-solid-svg-icons';
 import Menu from './menu';
 import ChatBot from './chatbot'; 
 import styles from '@/styles/reservas.module.css';
 
 export default function ReservasPage() {
+  const { isAuthenticated } = useGuestAuth();
   const [rooms, setRooms] = useState([]);
   const [filteredRooms, setFilteredRooms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -224,6 +228,14 @@ export default function ReservasPage() {
         <div className={styles.particles}></div>
         <h1 className={styles.mainTitle}>Reserva tu habitación</h1>
         <p className={styles.subtitle}>Encuentra el mejor alojamiento para tu estancia</p>
+        
+        {isAuthenticated && (
+          <div className={styles.heroActions}>
+            <Link href="/mis-reservas" className={styles.heroButton}>
+              <FontAwesomeIcon icon={faHistory} /> Ver Mis Reservas
+            </Link>
+          </div>
+        )}
       </div>
 
       <main className={styles.mainContent}>

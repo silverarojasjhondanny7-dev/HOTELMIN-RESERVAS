@@ -16,9 +16,11 @@ import {
   faArrowLeft,
   faCheckCircle,
   faSearch,
-  faExclamationCircle
+  faExclamationCircle,
+  faCreditCard
 } from '@fortawesome/free-solid-svg-icons';
 import Menu from '../../../menu';
+import PaymentSelector from '@/components/PaymentSelector';
 import 'react-calendar/dist/Calendar.css';
 import styles from '@/styles/reservar.module.css';
 
@@ -36,6 +38,8 @@ export default function ReservarHabitacion() {
   const [success, setSuccess] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [debugInfo, setDebugInfo] = useState(null);
+  const [showPayment, setShowPayment] = useState(false);
+  const [reservationData, setReservationData] = useState(null);
   
   const [selectedDates, setSelectedDates] = useState([null, null]);
   const [guestData, setGuestData] = useState({
@@ -45,7 +49,9 @@ export default function ReservarHabitacion() {
     lastName: '',
     phone: '',
     email: '',
-    origin: ''
+    origin: '',
+    observations: '',
+    _editable: true // Controla si los campos son editables
   });
   const [observations, setObservations] = useState('');
   const [totalAmount, setTotalAmount] = useState(0);
@@ -63,7 +69,9 @@ export default function ReservarHabitacion() {
         });
         
         if (!response.ok) {
-          throw new Error('No autenticado');
+          // En lugar de lanzar un error, redirigimos directamente
+          router.push(`/login?redirect=${encodeURIComponent(router.asPath)}`);
+          return;
         }
         
         const data = await response.json();
@@ -75,8 +83,8 @@ export default function ReservarHabitacion() {
             ...prev,
             documentType: data.guest.tipoDocumento || 'DNI',
             document: data.guest.IDHuesped || '',
-            firstName: data.guest.nombres || '',
-            lastName: data.guest.apellidos || '',
+            firstName: '',
+            lastName: '',
             email: data.guest.email || '',
             phone: data.guest.telefono || '',
             origin: data.guest.procedencia || ''
@@ -87,7 +95,8 @@ export default function ReservarHabitacion() {
             await fetchBookedDates();
           }
         } else {
-          throw new Error('No autenticado');
+          // Si no hay datos de invitado, redirigimos al login
+          router.push(`/login?redirect=${encodeURIComponent(router.asPath)}`);
         }
       } catch (err) {
         console.error('Error verificando autenticación:', err);
@@ -95,7 +104,9 @@ export default function ReservarHabitacion() {
       }
     };
     
-    checkAuth();
+    if (id) {
+      checkAuth();
+    }
   }, [id, router]);
   useEffect(() => {
     if (selectedDates[0] && selectedDates[1] && room) {
@@ -257,7 +268,8 @@ export default function ReservarHabitacion() {
     setError(null);
 
     try {
-      const reservationData = {
+      // Preparar datos de reserva sin guardar en BD aún
+      const reservationDataToSave = {
         roomId: id,
         guestData,
         checkIn: selectedDates[0].toISOString().split('T')[0],
@@ -266,30 +278,21 @@ export default function ReservarHabitacion() {
         observations
       };
 
-      const response = await fetch('/api/reservations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify(reservationData)
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setSuccess(true);
-        setTimeout(() => {
-          router.push('/reservas');
-        }, 3000);
-      } else {
-        setError(data.message || 'Error al crear la reserva');
-      }
+      // Guardar datos temporalmente y mostrar selector de pago
+      setReservationData(reservationDataToSave);
+      setShowPayment(true);
     } catch (err) {
-      setError('Error de conexión');
+      setError('Error al procesar los datos');
     } finally {
       setSubmitting(false);
     }
+  };
+  
+  const handlePaymentComplete = (paymentData) => {
+    setSuccess(true);
+    setTimeout(() => {
+      router.push('/reservas');
+    }, 3000);
   };
 
   if (process.env.NODE_ENV === 'development' && debugInfo && !isAuthenticated) {
@@ -346,8 +349,28 @@ export default function ReservarHabitacion() {
         <Menu />
         <div className={styles.successContainer}>
           <FontAwesomeIcon icon={faCheckCircle} className={styles.successIcon} />
-          <h2>¡Reserva Exitosa!</h2>
-          <p>Su reserva ha sido confirmada. Será redirigido en breve...</p>
+          <h2>¡Reserva y Pago Exitosos!</h2>
+          <p>Su reserva ha sido confirmada y pagada. Será redirigido en breve...</p>
+        </div>
+      </div>
+    );
+  }
+  
+  if (showPayment) {
+    return (
+      <div className={styles.container}>
+        <Menu />
+        <div className={styles.header}>
+          <h1>
+            <FontAwesomeIcon icon={faCreditCard} /> Pago de Reserva
+          </h1>
+        </div>
+        <div className={styles.paymentContainer}>
+          <PaymentSelector 
+            amount={totalAmount} 
+            reservationData={reservationData} 
+            onPaymentComplete={handlePaymentComplete} 
+          />
         </div>
       </div>
     );
@@ -409,9 +432,24 @@ export default function ReservarHabitacion() {
             </div>
 
             <div className={styles.formSection}>
-              <h3 className={styles.sectionTitle}>
-                <FontAwesomeIcon icon={faUser} /> Datos del Huésped
-              </h3>
+              <div className={styles.sectionHeader}>
+                <h3 className={styles.sectionTitle}>
+                  <FontAwesomeIcon icon={faUser} /> Datos del Huésped
+                </h3>
+                <button 
+                  type="button" 
+                  className={styles.editButton}
+                  onClick={() => {
+                    // Habilitar la edición de todos los campos
+                    setGuestData(prev => ({
+                      ...prev,
+                      _editable: true
+                    }));
+                  }}
+                >
+                  Editar datos
+                </button>
+              </div>
               
               <div className={styles.formGrid}>
                 <div className={styles.formGroup}>
@@ -420,6 +458,7 @@ export default function ReservarHabitacion() {
                     name="documentType" 
                     value={guestData.documentType}
                     onChange={handleInputChange}
+                    disabled={!guestData._editable && guestData.document && guestData.document.length > 0}
                     required
                   >
                     <option value="DNI">DNI</option>
@@ -439,14 +478,14 @@ export default function ReservarHabitacion() {
                       value={guestData.document}
                       onChange={handleInputChange}
                       maxLength={13}
-                      disabled={searching}
+                      disabled={searching || (!guestData._editable && guestData.document && guestData.document.length > 0)}
                       required
                     />
                     <button 
                       type="button" 
                       className={styles.searchButton}
                       onClick={searchByDNI}
-                      disabled={searching || guestData.documentType !== 'DNI'}
+                      disabled={searching || guestData.documentType !== 'DNI' || (!guestData._editable && guestData.document && guestData.document.length > 0)}
                       title="Buscar datos por DNI"
                     >
                       {searching ? (
@@ -470,6 +509,7 @@ export default function ReservarHabitacion() {
                     name="firstName"
                     value={guestData.firstName}
                     onChange={handleInputChange}
+                    disabled={!guestData._editable && guestData.firstName && guestData.firstName.length > 0}
                     required
                   />
                 </div>
@@ -481,6 +521,7 @@ export default function ReservarHabitacion() {
                     name="lastName"
                     value={guestData.lastName}
                     onChange={handleInputChange}
+                    disabled={!guestData._editable && guestData.lastName && guestData.lastName.length > 0}
                     required
                   />
                 </div>
@@ -494,6 +535,7 @@ export default function ReservarHabitacion() {
                     name="phone"
                     value={guestData.phone}
                     onChange={handleInputChange}
+                    disabled={!guestData._editable && guestData.phone && guestData.phone.length > 0}
                     required
                   />
                 </div>
@@ -507,6 +549,7 @@ export default function ReservarHabitacion() {
                     name="email"
                     value={guestData.email}
                     onChange={handleInputChange}
+                    disabled={!guestData._editable && guestData.email && guestData.email.length > 0}
                     required
                   />
                 </div>
@@ -521,6 +564,7 @@ export default function ReservarHabitacion() {
                     value={guestData.origin}
                     onChange={handleInputChange}
                     placeholder="Ciudad o país de origen"
+                    disabled={!guestData._editable && guestData.origin && guestData.origin.length > 0}
                     required
                   />
                 </div>
