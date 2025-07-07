@@ -37,7 +37,22 @@ const PaymentModal = ({
           'Cancelación gratuita hasta 2 horas antes'
         ]
       };
+    } else if (paymentResult.paymentType === 'card') {
+      return {
+        icon: faCreditCard,
+        iconColor: '#10b981',
+        title: '¡Pago Exitoso!',
+        subtitle: 'Pago con Tarjeta Completado',
+        description: 'Tu pago con tarjeta ha sido procesado exitosamente. Tu reserva está confirmada y activa. Recibirás un email de confirmación en breve.',
+        benefits: [
+          'Pago procesado de forma segura',
+          'Reserva confirmada inmediatamente',
+          'Email de confirmación enviado',
+          'Acceso completo a servicios del hotel'
+        ]
+      };
     } else {
+      // Fallback para otros tipos de pago
       return {
         icon: faCreditCard,
         iconColor: '#10b981',

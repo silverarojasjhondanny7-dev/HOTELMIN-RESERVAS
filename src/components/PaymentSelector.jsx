@@ -65,7 +65,7 @@ const PaymentSelector = ({
         data: { ...paymentData, reservationId: newReservationId },
         message: successMessage,
         title: successTitle,
-        paymentType: 'online'
+        paymentType: 'card'
       });
       
       if (onPaymentComplete) {
