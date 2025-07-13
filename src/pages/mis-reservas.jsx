@@ -1,5 +1,5 @@
 // src/pages/mis-reservas.jsx
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useGuestAuth } from '@/context/GuestAuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -72,7 +72,6 @@ export default function MisReservasPage() {
       
       setReservations(data.reservations);
     } catch (err) {
-      console.error('Error fetching reservations:', err);
       setError(err.message || 'Error al obtener las reservas');
     } finally {
       setLoading(false);

@@ -1,6 +1,6 @@
 import NextAuth from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
-import Guest from '@/models/Guest';
+import Guest from '@/models/Guest.js';
 
 export const authOptions = {
   providers: [

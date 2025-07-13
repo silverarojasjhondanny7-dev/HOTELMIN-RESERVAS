@@ -1,5 +1,5 @@
 // pages/api/reservations/index.js
-import { createReservation } from '@/controller/reservationController';
+import { createReservation } from '@/controller/reservationController.js';
 
 export default async function handler(req, res) {
   if (req.method === 'POST') {

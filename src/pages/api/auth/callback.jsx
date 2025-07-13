@@ -1,4 +1,4 @@
-import googleAuthController from '@/controller/googleAuthController';
+import googleAuthController from '@/controller/googleAuthController.js';
 
 export default function handler(req, res) {
   if (req.method === 'POST') {

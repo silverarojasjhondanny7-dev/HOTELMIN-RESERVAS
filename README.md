@@ -1,172 +1,250 @@
-# 🏨 Sistema de Reservas de Hotel
+# 🏨 Sistema de Reservas de Hotel con Integración Niubiz
 
-Sistema completo de reservas hoteleras desarrollado con Next.js, que incluye gestión de habitaciones, reservas, pagos con MercadoPago y chatbot inteligente.
+Un sistema completo de reservas de hotel desarrollado con Next.js que incluye integración con la pasarela de pagos Niubiz de Visa.
 
-## 🚀 Características
+## 🚀 Características Principales
 
-- **Gestión de Reservas**: Sistema completo de reservas con calendario interactivo
-- **Pagos Seguros**: Integración con MercadoPago para pagos con tarjeta
-- **Autenticación**: Sistema de login con NextAuth.js y Google OAuth
-- **Chatbot IA**: Asistente virtual powered by Groq AI
-- **Panel de Usuario**: Gestión de perfil y historial de reservas
-- **Responsive Design**: Interfaz optimizada para móviles y desktop
-- **Base de Datos**: MySQL con modelos optimizados
+- ✅ **Sistema de Reservas Completo**: Gestión de habitaciones, huéspedes y reservas
+- 💳 **Integración Niubiz**: Pasarela de pagos segura con Visa
+- 🔐 **Autenticación de Huéspedes**: Sistema de login y registro
+- 📱 **Diseño Responsivo**: Interfaz optimizada para móviles y desktop
+- 🤖 **Chatbot Integrado**: Asistencia automatizada para usuarios
+- 🎨 **UI/UX Moderna**: Interfaz limpia y fácil de usar
 
-## 🛠️ Tecnologías
+## 🛠️ Tecnologías Utilizadas
 
-- **Frontend**: Next.js 15, React 19, Tailwind CSS
-- **Backend**: Next.js API Routes, MySQL2
-- **Pagos**: MercadoPago SDK
-- **Autenticación**: NextAuth.js
-- **IA**: Groq SDK para chatbot
-- **Estilos**: CSS Modules + Tailwind CSS
-- **Icons**: FontAwesome + React Icons
+- **Frontend**: Next.js 15, React 19, CSS Modules
+- **Backend**: Next.js API Routes, MySQL
+- **Pagos**: Niubiz (Visa) API
+- **Autenticación**: JWT, bcryptjs
+- **Base de Datos**: MySQL2
+- **Calidad de Código**: ESLint, Prettier, Husky
+- **Testing**: Jest, Testing Library
 
 ## 📋 Requisitos Previos
 
 - Node.js 18+ 
-- MySQL 8.0+
-- Cuenta de MercadoPago (para pagos)
-- Cuenta de Google (para OAuth, opcional)
+- MySQL 8+
+- Cuenta de desarrollador Niubiz (sandbox)
 
-## 🔧 Instalación
+## ⚙️ Instalación
 
 1. **Clonar el repositorio**
-```bash
-git clone <url-del-repositorio>
-cd hotel-reservas
-```
+   ```bash
+   git clone <repository-url>
+   cd hotel-reservas
+   ```
 
 2. **Instalar dependencias**
-```bash
-npm install
-```
+   ```bash
+   npm install
+   ```
 
 3. **Configurar variables de entorno**
-```bash
-cp .env.example .env.local
-```
-
-Edita `.env.local` con tus configuraciones:
-
-```env
-# Base de datos
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=tu_password
-DB_NAME=hotel_reservas
-
-# MercadoPago
-NEXT_PUBLIC_MP_PUBLIC_KEY=TEST-tu-public-key
-MP_ACCESS_TOKEN=TEST-tu-access-token
-
-# NextAuth
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=tu-secret-muy-seguro
-```
+   
+   Crear archivo `.env.local`:
+   ```env
+   # Base de datos
+   DB_HOST=localhost
+   DB_USER=tu_usuario
+   DB_PASSWORD=tu_password
+   DB_NAME=hotel_reservas
+   
+   # Niubiz (Sandbox)
+   NIUBIZ_MERCHANT_ID=tu_merchant_id
+   NIUBIZ_API_USER=tu_api_user
+   NIUBIZ_API_PASSWORD=tu_api_password
+   NEXT_PUBLIC_NIUBIZ_MERCHANT_ID=tu_merchant_id
+   
+   # JWT
+   JWT_SECRET=tu_jwt_secret_muy_seguro
+   
+   # Chatbot (opcional)
+   GROQ_API_KEY=tu_groq_api_key
+   ```
 
 4. **Configurar base de datos**
+   ```bash
+   # Ejecutar scripts SQL en tu base de datos MySQL
+   # (Los scripts están en /database/)
+   ```
 
-Ejecuta el script SQL en `sql/create_payment_table.sql` para crear las tablas necesarias.
+5. **Ejecutar en desarrollo**
+   ```bash
+   npm run dev
+   ```
 
-5. **Verificar configuración de MercadoPago**
-```bash
-npm run verify-mp
+## 💳 Configuración de Niubiz
+
+### Credenciales de Sandbox
+
+Para pruebas, utiliza las credenciales de sandbox proporcionadas por Niubiz:
+
+```env
+NIUBIZ_MERCHANT_ID=456879852
+NIUBIZ_API_USER=integraciones@niubiz.com.pe
+NIUBIZ_API_PASSWORD=_7z3@8fF
 ```
 
-6. **Ejecutar en desarrollo**
-```bash
-npm run dev
-```
+### Flujo de Pago
 
-Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
+1. **Crear Sesión**: Se genera un session token con Niubiz
+2. **Mostrar Formulario**: Se carga el formulario de pago de Niubiz
+3. **Procesar Pago**: Se autoriza el pago y se actualiza la reserva
+4. **Confirmación**: Se muestra el resultado del pago
+
+### Tarjetas de Prueba
+
+```
+# Visa (Aprobada)
+Número: 4500340090000016
+CVV: 377
+Fecha: 12/25
+
+# Visa (Rechazada)
+Número: 4500340090000024
+CVV: 377
+Fecha: 12/25
+```
 
 ## 🏗️ Estructura del Proyecto
 
 ```
 src/
 ├── components/          # Componentes reutilizables
-│   ├── MercadoPagoCheckout.jsx
-│   └── PaymentSelector.jsx
 ├── context/            # Contextos de React
-│   └── GuestAuthContext.jsx
 ├── controller/         # Lógica de negocio
-│   ├── paymentController.jsx
-│   ├── reservationController.jsx
-│   └── ...
+├── hooks/             # Hooks personalizados
 ├── models/            # Modelos de datos
-│   ├── Guest.jsx
-│   ├── Payment.jsx
-│   └── ...
-├── pages/             # Páginas y API routes
-│   ├── api/           # Endpoints de la API
-│   ├── reservas/      # Páginas de reservas
-│   └── ...
+├── pages/             # Páginas de Next.js
+│   ├── api/           # API Routes
+│   └── payment.jsx    # Página de pago
 ├── services/          # Servicios externos
-│   └── chatbotService.jsx
 ├── styles/            # Estilos CSS
+├── types/             # Tipos TypeScript
 └── utils/             # Utilidades
-    └── db.jsx
 ```
-
-## 💳 Configuración de MercadoPago
-
-1. Crea una cuenta en [MercadoPago Developers](https://www.mercadopago.com.pe/developers/)
-2. Obtén tus credenciales de prueba
-3. Configura las variables de entorno:
-   - `NEXT_PUBLIC_MP_PUBLIC_KEY`: Clave pública
-   - `MP_ACCESS_TOKEN`: Token de acceso
 
 ## 🧪 Testing
 
-Para probar pagos en modo desarrollo, usa las [tarjetas de prueba de MercadoPago](https://www.mercadopago.com.pe/developers/es/docs/checkout-bricks/additional-content/test-cards).
-
-## 🚀 Despliegue en Producción
-
-1. **Configurar variables de producción**
-   - Cambiar credenciales de MercadoPago a producción
-   - Configurar base de datos de producción
-   - Establecer `NEXTAUTH_URL` con tu dominio
-
-2. **Build del proyecto**
 ```bash
-npm run build
-npm start
-```
+# Ejecutar todos los tests
+npm test
 
-3. **Verificar configuración**
-```bash
-npm run verify-mp
+# Tests en modo watch
+npm run test:watch
+
+# Coverage
+npm run test:coverage
+
+# Tests específicos de Niubiz
+npm run test:niubiz
 ```
 
 ## 📝 Scripts Disponibles
 
-- `npm run dev` - Servidor de desarrollo
-- `npm run build` - Build de producción
-- `npm run start` - Servidor de producción
-- `npm run lint` - Linter de código
-- `npm run verify-mp` - Verificar configuración de MercadoPago
+```bash
+# Desarrollo
+npm run dev              # Servidor de desarrollo
+npm run build            # Build de producción
+npm run start            # Servidor de producción
+
+# Calidad de código
+npm run lint             # Linting
+npm run lint:fix         # Fix automático de linting
+npm run format           # Formatear código
+npm run type-check       # Verificar tipos TypeScript
+npm run code:quality     # Ejecutar todas las verificaciones
+
+# Testing
+npm test                 # Ejecutar tests
+npm run test:watch       # Tests en modo watch
+npm run test:coverage    # Coverage de tests
+
+# Niubiz
+npm run validate:config  # Validar configuración Niubiz
+npm run niubiz:health    # Health check de Niubiz
+```
+
+## 🔧 Mejoras de Calidad Implementadas
+
+### 1. **Resolución de Errores de Hidratación**
+- Migración de estilos inline a CSS Modules
+- Eliminación de diferencias servidor/cliente
+- Mejor manejo de estados de carga
+
+### 2. **Hook Personalizado para Pagos**
+- `useNiubizPayment`: Lógica centralizada de pagos
+- Manejo de estados (loading, error, success)
+- Reutilización de código
+
+### 3. **Configuración de Desarrollo**
+- **ESLint**: Reglas personalizadas para calidad de código
+- **Prettier**: Formateo automático consistente
+- **Husky**: Git hooks para calidad pre-commit
+- **TypeScript**: Tipado para mejor desarrollo
+
+### 4. **Estructura Mejorada**
+- Separación clara de responsabilidades
+- Componentes reutilizables
+- Manejo centralizado de errores
+- Logging detallado para debugging
+
+## 🐛 Debugging
+
+### Logs de Niubiz
+Todos los procesos de pago incluyen logging detallado:
+
+```javascript
+// En la consola del navegador
+console.log('Session token created:', sessionKey);
+console.log('Payment completed:', params);
+
+// En el servidor
+console.log('Authorization data:', authData);
+console.log('Niubiz response:', response.data);
+```
+
+### Herramientas de Desarrollo
+- DevTools de React
+- Network tab para requests a Niubiz
+- Console logs detallados
+- Error boundaries para captura de errores
+
+## 🚀 Despliegue
+
+### Variables de Entorno de Producción
+```env
+# Cambiar a URLs de producción
+NIUBIZ_API_URL=https://api.vnforapps.com
+# Usar credenciales reales de producción
+```
+
+### Consideraciones de Seguridad
+- ✅ Credenciales en variables de entorno
+- ✅ Validación de datos de entrada
+- ✅ Sanitización de respuestas
+- ✅ HTTPS obligatorio en producción
+- ✅ Rate limiting en APIs
+
+## 📞 Soporte
+
+Para problemas con la integración de Niubiz:
+- 📧 Email: integraciones@niubiz.com.pe
+- 📱 Teléfono: +51 1 411-5000
+- 📖 Documentación: [Portal de Desarrolladores Niubiz](https://desarrolladores.niubiz.com.pe/)
 
 ## 🤝 Contribución
 
 1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
+2. Crear rama feature (`git checkout -b feature/nueva-funcionalidad`)
+3. Commit cambios (`git commit -m 'Agregar nueva funcionalidad'`)
+4. Push a la rama (`git push origin feature/nueva-funcionalidad`)
+5. Crear Pull Request
 
 ## 📄 Licencia
 
 Este proyecto está bajo la Licencia MIT - ver el archivo [LICENSE](LICENSE) para detalles.
-
-## 🆘 Soporte
-
-Si tienes problemas o preguntas:
-
-1. Revisa la documentación
-2. Verifica la configuración de variables de entorno
-3. Ejecuta `npm run verify-mp` para verificar MercadoPago
-4. Abre un issue en GitHub
 
 ---
 

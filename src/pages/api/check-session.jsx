@@ -1,7 +1,7 @@
 // pages/api/check-session.js
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "./auth/[...nextauth]";
-import Guest from '@/models/Guest';
+import Guest from '@/models/Guest.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {

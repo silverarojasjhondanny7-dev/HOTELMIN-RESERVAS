@@ -1,6 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    NEXT_PUBLIC_NIUBIZ_MERCHANT_ID: process.env.NIUBIZ_MERCHANT_ID,
+  },
   reactStrictMode: true,
+  experimental: {
+    forceSwcTransforms: true,
+  },
   async headers() {
     return [
       {

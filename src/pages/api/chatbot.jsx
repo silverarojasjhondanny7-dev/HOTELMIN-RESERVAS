@@ -1,5 +1,5 @@
 // pages/api/chatbot/index.js
-import ChatbotService from '@/services/chatbotService';
+import ChatbotService from '@/services/chatbotService.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useGuestAuth } from '@/context/GuestAuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -79,7 +79,7 @@ export default function Menu() {
   };
 
   useEffect(() => {
-    console.log('Estado de autenticación:', { isAuthenticated, guest, authLoading });
+    // Estado de autenticación verificado
   }, [isAuthenticated, guest, authLoading]);
 
   return (

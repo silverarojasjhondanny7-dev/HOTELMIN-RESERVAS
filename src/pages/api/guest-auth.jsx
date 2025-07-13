@@ -1,6 +1,6 @@
 // pages/api/guest-auth.js
-import guestAuthController from '@/controller/guestAuthController';
-import googleAuthController from '@/controller/googleAuthController';
+import guestAuthController from '@/controller/guestAuthController.js';
+import googleAuthController from '@/controller/googleAuthController.js';
 
 export default function handler(req, res) {
   switch (req.method) {

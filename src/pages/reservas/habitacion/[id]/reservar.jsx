@@ -1,5 +1,5 @@
 // pages/reservas/habitacion/[id]/reservar.js
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Calendar from 'react-calendar';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -16,11 +16,11 @@ import {
   faArrowLeft,
   faCheckCircle,
   faSearch,
-  faExclamationCircle,
-  faCreditCard
+  faExclamationCircle
 } from '@fortawesome/free-solid-svg-icons';
 import Menu from '../../../menu';
-import PaymentSelector from '@/components/PaymentSelector';
+import Modal from '@/components/Modal';
+
 import 'react-calendar/dist/Calendar.css';
 import styles from '@/styles/reservar.module.css';
 
@@ -31,15 +31,15 @@ export default function ReservarHabitacion() {
   const [room, setRoom] = useState(null);
   const [bookedDates, setBookedDates] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState({ online: false, hotel: false });
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState(null);
   const [searchError, setSearchError] = useState(null);
   const [success, setSuccess] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [debugInfo, setDebugInfo] = useState(null);
-  const [showPayment, setShowPayment] = useState(false);
-  const [reservationData, setReservationData] = useState(null);
+
   
   const [selectedDates, setSelectedDates] = useState([null, null]);
   const [guestData, setGuestData] = useState({
@@ -108,12 +108,18 @@ export default function ReservarHabitacion() {
       checkAuth();
     }
   }, [id, router]);
+
+
   useEffect(() => {
     if (selectedDates[0] && selectedDates[1] && room) {
       const days = Math.ceil((selectedDates[1] - selectedDates[0]) / (1000 * 60 * 60 * 24));
       setTotalAmount(days * parseFloat(room.Precio));
     }
   }, [selectedDates, room]);
+
+
+
+
 
   const fetchRoomData = async () => {
     try {
@@ -259,65 +265,93 @@ export default function ReservarHabitacion() {
     return true;
   };
 
-  const handleSubmit = async (e) => {
+  const handleOpenModal = (e) => {
     e.preventDefault();
-    
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      return;
+    }
+    setIsModalOpen(true);
+  };
 
-    setSubmitting(true);
+  const handleSubmit = async (paymentMethod) => {
+    setIsModalOpen(false);
+    if (!validateForm()) {
+      return;
+    }
+
+    setSubmitting({ online: false, hotel: false, [paymentMethod]: true });
     setError(null);
 
     try {
-      // Preparar datos de reserva sin guardar en BD aún
-      const reservationDataToSave = {
-        roomId: id,
-        guestData,
-        checkIn: selectedDates[0].toISOString().split('T')[0],
-        checkOut: selectedDates[1].toISOString().split('T')[0],
-        totalAmount,
-        observations
-      };
+        if (paymentMethod === 'online') {
+            const sessionPayload = {
+                roomId: id,
+                checkIn: selectedDates[0].toISOString().split('T')[0],
+                checkOut: selectedDates[1].toISOString().split('T')[0],
+            };
 
-      // Guardar datos temporalmente y mostrar selector de pago
-      setReservationData(reservationDataToSave);
-      setShowPayment(true);
+            const response = await fetch('/api/reservations/create-payment-session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(sessionPayload)
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.success) {
+                // Guardar los detalles de la reserva en localStorage para usarlos después del pago
+                const reservationDetails = {
+                    roomId: id,
+                    guestData,
+                    checkIn: selectedDates[0].toISOString().split('T')[0],
+                    checkOut: selectedDates[1].toISOString().split('T')[0],
+                    totalAmount: result.totalAmount,
+                    observations,
+                    paymentMethod
+                };
+                localStorage.setItem('pendingReservation', JSON.stringify(reservationDetails));
+
+                router.push(`/payment?amount=${result.totalAmount}&sessionKey=${result.sessionKey}&purchaseNumber=${result.purchaseNumber}`);
+            } else {
+                setError(result.message || 'Error al crear la sesión de pago');
+            }
+
+        } else { // Pago en hotel
+            const reservationPayload = {
+                roomId: id,
+                guestData,
+                checkIn: selectedDates[0].toISOString().split('T')[0],
+                checkOut: selectedDates[1].toISOString().split('T')[0],
+                totalAmount,
+                observations,
+                paymentMethod
+            };
+
+            const response = await fetch('/api/reservations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(reservationPayload)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                setSuccess(true);
+            } else {
+                setError(result.message || result.error || 'Error al crear la reserva');
+            }
+        }
     } catch (err) {
-      setError('Error al procesar los datos');
+        console.error('Error submitting reservation:', err);
+        setError('Error de conexión al procesar la solicitud');
     } finally {
-      setSubmitting(false);
+        setSubmitting({ online: false, hotel: false });
     }
-  };
-  
-  const handlePaymentComplete = (paymentData) => {
-    setSuccess(true);
-    setTimeout(() => {
-      router.push('/reservas');
-    }, 3000);
-  };
+};
 
-  if (process.env.NODE_ENV === 'development' && debugInfo && !isAuthenticated) {
-    return (
-      <div className={styles.container}>
-        <Menu />
-        <div className={styles.loadingContainer}>
-          <h2>🔍 Debug Info (Development)</h2>
-          <pre style={{ 
-            background: '#f5f5f5', 
-            padding: '20px', 
-            borderRadius: '8px',
-            fontSize: '12px',
-            textAlign: 'left',
-            overflow: 'auto',
-            maxHeight: '400px'
-          }}>
-            {JSON.stringify(debugInfo, null, 2)}
-          </pre>
-          <p>Redirigiendo al login en 2 segundos...</p>
-          <FontAwesomeIcon icon={faSpinner} spin className={styles.spinner} />
-        </div>
-      </div>
-    );
-  }
+
 
   if (!isAuthenticated) {
     return (
@@ -356,25 +390,7 @@ export default function ReservarHabitacion() {
     );
   }
   
-  if (showPayment) {
-    return (
-      <div className={styles.container}>
-        <Menu />
-        <div className={styles.header}>
-          <h1>
-            <FontAwesomeIcon icon={faCreditCard} /> Pago de Reserva
-          </h1>
-        </div>
-        <div className={styles.paymentContainer}>
-          <PaymentSelector 
-            amount={totalAmount} 
-            reservationData={reservationData} 
-            onPaymentComplete={handlePaymentComplete} 
-          />
-        </div>
-      </div>
-    );
-  }
+
 
     // Estructura HTML actualizada para el componente de reserva
   return (
@@ -404,7 +420,7 @@ export default function ReservarHabitacion() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className={styles.reservationForm}>
+          <form onSubmit={(e) => e.preventDefault()} className={styles.reservationForm}>
             <div className={styles.formSection}>
               <h3 className={styles.sectionTitle}>
                 <FontAwesomeIcon icon={faCalendarAlt} /> Fechas de Reserva
@@ -617,24 +633,27 @@ export default function ReservarHabitacion() {
               </div>
             )}
 
-            <button 
-              type="submit" 
-              className={styles.reserveButton}
-              disabled={submitting || !selectedDates[0] || !selectedDates[1]}
-            >
-              {submitting ? (
-                <>
-                  <FontAwesomeIcon icon={faSpinner} spin /> Procesando reserva...
-                </>
-              ) : (
-                <>
-                  <FontAwesomeIcon icon={faCalendarAlt} /> Confirmar Reserva
-                </>
-              )}
+            <button type="submit" onClick={handleOpenModal} className={styles.reserveButton} disabled={submitting.online || submitting.hotel || !selectedDates[0] || !selectedDates[1]}>
+              Confirmar Reserva
             </button>
+
+            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Confirmar Reserva">
+              <p>Por favor, elija una opción de pago para finalizar su reserva.</p>
+              <div className={styles.paymentOptionsModal}>
+                <button onClick={() => handleSubmit('online')} className={styles.modalButton} disabled={submitting.online || submitting.hotel}>
+                  {submitting.online ? <><FontAwesomeIcon icon={faSpinner} spin /> Pagando...</> : 'Pagar ahora'}
+                </button>
+                <button onClick={() => handleSubmit('hotel')} className={`${styles.modalButton} ${styles.hotelPaymentButton}`} disabled={submitting.online || submitting.hotel}>
+                  {submitting.hotel ? <><FontAwesomeIcon icon={faSpinner} spin /> Reservando...</> : 'Pagar en el hotel'}
+                </button>
+              </div>
+            </Modal>
           </form>
+          
         </div>
       </div>
+      
+
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // pages/api/reservations/[roomId]/booked-dates.js
-import { getBookedDates } from '@/controller/reservationController';
+import { getBookedDates } from '@/controller/reservationController.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {

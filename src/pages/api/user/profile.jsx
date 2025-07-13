@@ -1,5 +1,5 @@
 // src/pages/api/user/profile.jsx
-import Guest from '@/models/Guest';
+import Guest from '@/models/Guest.js';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "../auth/[...nextauth]";
 

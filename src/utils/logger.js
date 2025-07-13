@@ -12,8 +12,8 @@ class Logger {
   static log(level, message, data = null) {
     const timestamp = new Date().toISOString();
 
-    // En desarrollo, mostrar en consola
-    if (process.env.NODE_ENV === 'development') {
+    // En desarrollo, mostrar solo errores y warnings críticos
+    if (process.env.NODE_ENV === 'development' && (level === 'ERROR' || level === 'WARN')) {
       console.log(`[${timestamp}] ${level}: ${message}`, data || '');
     }
 
@@ -62,3 +62,4 @@ class Logger {
 }
 
 export default Logger;
+export { Logger as logger };

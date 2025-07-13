@@ -1,5 +1,5 @@
 // pages/api/rooms/[id].js
-import { getRoomById } from '@/controller/roomController';
+import { getRoomById } from '@/controller/roomController.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {

@@ -1,5 +1,5 @@
 // pages/api/reservations/[roomId]/availability.js
-import { checkAvailability } from '@/controller/reservationController';
+import { checkAvailability } from '@/controller/reservationController.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {

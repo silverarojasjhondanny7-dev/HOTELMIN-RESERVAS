@@ -1,5 +1,5 @@
 // src/pages/api/user/reservations.jsx
-import { getUserReservations } from '@/controller/userReservationsController';
+import { getUserReservations } from '@/controller/userReservationsController.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
