@@ -238,27 +238,30 @@ export default class Reservation {
 
       let guestId = null;
       
-      // Solo crear registro en Huesped si no es un usuario web (accountId)
-      if (!accountId && guestData && guestData.document) {
+      // CORRECCIÓN: Siempre crear/actualizar el huésped cuando hay guestData
+      if (guestData && guestData.document) {
         guestId = guestData.document;
         
+        // Insertar o actualizar datos del huésped
         await connection.query(`
-          INSERT INTO Huesped (IDHuesped, tipoDocumento, nombres, apellidos, telefono, email, procedencia)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO Huesped (IDHuesped, tipoDocumento, nombres, apellidos, telefono, email, procedencia, IDCuenta)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           ON DUPLICATE KEY UPDATE
           nombres = VALUES(nombres),
           apellidos = VALUES(apellidos),
           telefono = VALUES(telefono),
           email = VALUES(email),
-          procedencia = VALUES(procedencia)
+          procedencia = VALUES(procedencia),
+          IDCuenta = VALUES(IDCuenta)
         `, [
           guestId,
-          guestData.documentType,
+          guestData.documentType || 'DNI',
           guestData.firstName,
           guestData.lastName,
           guestData.phone,
           guestData.email,
-          guestData.origin
+          guestData.origin,
+          accountId || null // Vincular con la cuenta si existe
         ]);
       }
 
@@ -329,7 +332,7 @@ export default class Reservation {
 
       const stayId = stayResult.insertId;
 
-      // Solo crear relación EstanciaHuesped si hay guestId (huésped físico)
+      // CORRECCIÓN: Crear relación EstanciaHuesped SIEMPRE que haya guestId
       if (guestId) {
         await connection.query(`
           INSERT INTO EstanciaHuesped (IDEstancia, IDHuesped)
