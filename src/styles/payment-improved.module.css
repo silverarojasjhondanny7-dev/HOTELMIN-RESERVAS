@@ -1,0 +1,378 @@
+/* src/styles/payment-improved.module.css */
+
+.container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.paymentCard {
+  background: white;
+  border-radius: 16px;
+  padding: 2.5rem;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  text-align: center;
+  max-width: 500px;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.paymentCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+}
+
+.header {
+  margin-bottom: 2rem;
+}
+
+.header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 1rem;
+  line-height: 1.2;
+}
+
+.header p {
+  font-size: 1.125rem;
+  color: #6b7280;
+  margin: 0.5rem 0;
+  font-weight: 500;
+}
+
+.loadingBox {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 12px;
+  padding: 2rem;
+  margin: 1rem 0;
+}
+
+.loadingBox .spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #e5e7eb;
+  border-top: 4px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loadingBox p {
+  color: #1e40af;
+  font-weight: 500;
+  margin: 0;
+}
+
+.readyBox {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  padding: 2rem;
+  margin: 1rem 0;
+}
+
+.readyBox h3 {
+  color: #065f46;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem 0;
+}
+
+.readyBox p {
+  color: #047857;
+  margin: 0 0 1.5rem 0;
+  line-height: 1.5;
+}
+
+.errorBox {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 2rem;
+  margin: 1rem 0;
+}
+
+.errorBox h3 {
+  color: #dc2626;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem 0;
+}
+
+.errorBox p {
+  color: #b91c1c;
+  margin: 0 0 1.5rem 0;
+  line-height: 1.5;
+}
+
+.payButton {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 0.875rem 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.payButton:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+.payButton:active {
+  transform: translateY(0);
+}
+
+.retryButton {
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 0.875rem 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.retryButton:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+}
+
+.retryButton:active {
+  transform: translateY(0);
+}
+
+/* Estados de carga para botones */
+.payButton:disabled,
+.retryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.payButton:disabled:hover,
+.retryButton:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* Responsive Design */
+@media (max-width: 640px) {
+  .container {
+    padding: 0.5rem;
+  }
+  
+  .paymentCard {
+    padding: 2rem 1.5rem;
+    border-radius: 12px;
+  }
+  
+  .header h1 {
+    font-size: 1.75rem;
+  }
+  
+  .header p {
+    font-size: 1rem;
+  }
+  
+  .loadingBox,
+  .readyBox,
+  .errorBox {
+    padding: 1.5rem;
+  }
+  
+  .payButton,
+  .retryButton {
+    width: 100%;
+    padding: 1rem 1.5rem;
+  }
+}
+
+/* Animaciones de entrada */
+.paymentCard {
+  animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+  0% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.loadingBox,
+.readyBox,
+.errorBox {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .container {
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  }
+  
+  .paymentCard {
+    background: #1f2937;
+    color: #f9fafb;
+  }
+  
+  .header h1 {
+    color: #f9fafb;
+  }
+  
+  .header p {
+    color: #d1d5db;
+  }
+  
+  .loadingBox {
+    background: #1e3a8a;
+    border-color: #3b82f6;
+  }
+  
+  .loadingBox p {
+    color: #bfdbfe;
+  }
+  
+  .readyBox {
+    background: #064e3b;
+    border-color: #10b981;
+  }
+  
+  .readyBox h3 {
+    color: #a7f3d0;
+  }
+  
+  .readyBox p {
+    color: #6ee7b7;
+  }
+  
+  .errorBox {
+    background: #7f1d1d;
+    border-color: #ef4444;
+  }
+  
+  .errorBox h3 {
+    color: #fca5a5;
+  }
+  
+  .errorBox p {
+    color: #f87171;
+  }
+}
+
+/* Accessibility improvements */
+.payButton:focus,
+.retryButton:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.payButton:focus:not(:focus-visible),
+.retryButton:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+  
+  .paymentCard {
+    animation: none;
+  }
+  
+  .loadingBox,
+  .readyBox,
+  .errorBox {
+    animation: none;
+  }
+  
+  .payButton:hover,
+  .retryButton:hover {
+    transform: none;
+  }
+}
+
+/* Print styles */
+@media print {
+  .container {
+    background: white;
+    min-height: auto;
+  }
+  
+  .paymentCard {
+    box-shadow: none;
+    border: 1px solid #e5e7eb;
+  }
+  
+  .payButton,
+  .retryButton {
+    display: none;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .paymentCard {
+    border: 2px solid #000;
+  }
+  
+  .loadingBox,
+  .readyBox,
+  .errorBox {
+    border-width: 2px;
+  }
+  
+  .payButton,
+  .retryButton {
+    border: 2px solid currentColor;
+  }
+}
