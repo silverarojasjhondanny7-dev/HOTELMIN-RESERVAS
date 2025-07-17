@@ -74,8 +74,8 @@ export default class Reservation {
         FROM Estancia e
         JOIN EstanciaHuesped eh ON e.IDEstancia = eh.IDEstancia
         JOIN EstanciaHabitacion ehab ON e.IDEstancia = ehab.IDEstancia
-        JOIN habitacion h ON ehab.IDHabitacion = h.IDHabitacion
-        JOIN tipohabitacion t ON h.IDTipo = t.IDTipo
+        JOIN Habitacion h ON ehab.IDHabitacion = h.IDHabitacion
+        JOIN TipoHabitacion t ON h.IDTipo = t.IDTipo
         WHERE eh.IDHuesped = ? 
         ORDER BY e.fechEntrada DESC
       `, [guestId]);
@@ -121,8 +121,8 @@ export default class Reservation {
           t.NombreTipo
         FROM Estancia e
         JOIN EstanciaHabitacion ehab ON e.IDEstancia = ehab.IDEstancia
-        JOIN habitacion h ON ehab.IDHabitacion = h.IDHabitacion
-        JOIN tipohabitacion t ON h.IDTipo = t.IDTipo
+        JOIN Habitacion h ON ehab.IDHabitacion = h.IDHabitacion
+        JOIN TipoHabitacion t ON h.IDTipo = t.IDTipo
         WHERE e.IDCuenta = ? 
         ORDER BY e.fechEntrada DESC
       `;
@@ -151,8 +151,8 @@ export default class Reservation {
             JOIN EstanciaHuesped eh ON e.IDEstancia = eh.IDEstancia
             JOIN Huesped hu ON eh.IDHuesped = hu.IDHuesped
             JOIN EstanciaHabitacion ehab ON e.IDEstancia = ehab.IDEstancia
-            JOIN habitacion h ON ehab.IDHabitacion = h.IDHabitacion
-            JOIN tipohabitacion t ON h.IDTipo = t.IDTipo
+            JOIN Habitacion h ON ehab.IDHabitacion = h.IDHabitacion
+            JOIN TipoHabitacion t ON h.IDTipo = t.IDTipo
             WHERE hu.IDCuenta = ? 
             ORDER BY e.fechEntrada DESC
           `;
