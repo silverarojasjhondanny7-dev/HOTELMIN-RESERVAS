@@ -3,8 +3,12 @@ import pool from '@/utils/db.js';
 
 export default class Room {
   static async getAllAvailableRooms() {
+    let connection;
     try {
-      const [rows] = await pool.query(`
+      // Get connection from pool with timeout
+      connection = await pool.getConnection();
+      
+      const [rows] = await connection.query(`
         SELECT 
           h.IDHabitacion,
           h.NumeroHabitacion,
@@ -23,27 +27,46 @@ export default class Room {
         WHERE eh.NombreEstado = 'Disponible'
       `);
       
-      for (let room of rows) {
-        const [images] = await pool.query(`
-          SELECT IDImagen, RutaImagen, EsPrincipal
+      // Batch fetch images for better performance
+      const roomIds = rows.map(room => room.IDHabitacion);
+      let allImages = [];
+      
+      if (roomIds.length > 0) {
+        const placeholders = roomIds.map(() => '?').join(',');
+        const [images] = await connection.query(`
+          SELECT IDImagen, RutaImagen, EsPrincipal, IDHabitacion
           FROM RoomImage
-          WHERE IDHabitacion = ?
-          ORDER BY EsPrincipal DESC, IDImagen ASC
-        `, [room.IDHabitacion]);
+          WHERE IDHabitacion IN (${placeholders})
+          ORDER BY IDHabitacion, EsPrincipal DESC, IDImagen ASC
+        `, roomIds);
         
-        room.images = images;
+        allImages = images;
+      }
+      
+      // Group images by room
+      for (let room of rows) {
+        room.images = allImages.filter(img => img.IDHabitacion === room.IDHabitacion);
       }
       
       return { success: true, rooms: rows };
     } catch (error) {
       console.error('Error en Room.getAllAvailableRooms:', error);
-      return { success: false, message: error.message };
+      return { 
+        success: false, 
+        message: error.code === 'ETIMEDOUT' ? 'Database connection timeout' : error.message 
+      };
+    } finally {
+      if (connection) connection.release();
     }
   }
 
   static async getAllRooms() {
+    let connection;
     try {
-      const [rows] = await pool.query(`
+      // Get connection from pool with timeout
+      connection = await pool.getConnection();
+      
+      const [rows] = await connection.query(`
         SELECT 
           h.IDHabitacion,
           h.NumeroHabitacion,
@@ -61,27 +84,45 @@ export default class Room {
         JOIN EstadoHabitacion eh ON h.IDEstado = eh.IDEstado
       `);
       
-      for (let room of rows) {
-        const [images] = await pool.query(`
-          SELECT IDImagen, RutaImagen, EsPrincipal
+      // Batch fetch images for better performance
+      const roomIds = rows.map(room => room.IDHabitacion);
+      let allImages = [];
+      
+      if (roomIds.length > 0) {
+        const placeholders = roomIds.map(() => '?').join(',');
+        const [images] = await connection.query(`
+          SELECT IDImagen, RutaImagen, EsPrincipal, IDHabitacion
           FROM RoomImage
-          WHERE IDHabitacion = ?
-          ORDER BY EsPrincipal DESC, IDImagen ASC
-        `, [room.IDHabitacion]);
+          WHERE IDHabitacion IN (${placeholders})
+          ORDER BY IDHabitacion, EsPrincipal DESC, IDImagen ASC
+        `, roomIds);
         
-        room.images = images;
+        allImages = images;
+      }
+      
+      // Group images by room
+      for (let room of rows) {
+        room.images = allImages.filter(img => img.IDHabitacion === room.IDHabitacion);
       }
       
       return { success: true, rooms: rows };
     } catch (error) {
       console.error('Error en Room.getAllRooms:', error);
-      return { success: false, message: error.message };
+      return { 
+        success: false, 
+        message: error.code === 'ETIMEDOUT' ? 'Database connection timeout' : error.message 
+      };
+    } finally {
+      if (connection) connection.release();
     }
   }
 
   static async getRoomById(roomId) {
+    let connection;
     try {
-      const [rows] = await pool.query(`
+      connection = await pool.getConnection();
+      
+      const [rows] = await connection.query(`
         SELECT 
           h.IDHabitacion,
           h.NumeroHabitacion,
@@ -105,7 +146,7 @@ export default class Room {
       }
       
       // Obtener imágenes de la habitación
-      const [images] = await pool.query(`
+      const [images] = await connection.query(`
         SELECT IDImagen, RutaImagen, EsPrincipal
         FROM RoomImage
         WHERE IDHabitacion = ?
@@ -117,7 +158,12 @@ export default class Room {
       return { success: true, room: rows[0] };
     } catch (error) {
       console.error('Error en Room.getRoomById:', error);
-      return { success: false, message: error.message };
+      return { 
+        success: false, 
+        message: error.code === 'ETIMEDOUT' ? 'Database connection timeout' : error.message 
+      };
+    } finally {
+      if (connection) connection.release();
     }
   }
 }
