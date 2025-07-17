@@ -90,21 +90,25 @@ export default class Reservation {
   static async getReservationsByWebUser(accountId) {
     const connection = await pool.getConnection();
     try {
-      // Asegurar que las columnas de pago y de cuenta existan
-      await ensurePaymentColumnsExist(connection);
-      try {
-        await connection.query('SELECT IDCuenta FROM Estancia LIMIT 1');
-      } catch (error) {
-        if (error.code === 'ER_BAD_FIELD_ERROR') {
-          await connection.query(`
-            ALTER TABLE Estancia 
-            ADD COLUMN IDCuenta INT NULL,
-            ADD FOREIGN KEY (IDCuenta) REFERENCES CuentaHuesped(IDCuenta)
-          `);
+      // En producción, no intentar modificar la estructura de la base de datos
+      if (process.env.NODE_ENV !== 'production') {
+        // Asegurar que las columnas de pago y de cuenta existan solo en desarrollo
+        await ensurePaymentColumnsExist(connection);
+        try {
+          await connection.query('SELECT IDCuenta FROM Estancia LIMIT 1');
+        } catch (error) {
+          if (error.code === 'ER_BAD_FIELD_ERROR') {
+            await connection.query(`
+              ALTER TABLE Estancia 
+              ADD COLUMN IDCuenta INT NULL,
+              ADD FOREIGN KEY (IDCuenta) REFERENCES CuentaHuesped(IDCuenta)
+            `);
+          }
         }
       }
       
-      const [rows] = await connection.query(`
+      // Intentar la consulta con IDCuenta primero
+      let query = `
         SELECT 
           e.IDEstancia,
           e.fechEntrada,
@@ -121,9 +125,44 @@ export default class Reservation {
         JOIN tipohabitacion t ON h.IDTipo = t.IDTipo
         WHERE e.IDCuenta = ? 
         ORDER BY e.fechEntrada DESC
-      `, [accountId]);
+      `;
       
-      return { success: true, reservations: rows };
+      try {
+        const [rows] = await connection.query(query, [accountId]);
+        return { success: true, reservations: rows };
+      } catch (error) {
+        // Si falla por columna IDCuenta no existente, buscar por huésped asociado
+        if (error.code === 'ER_BAD_FIELD_ERROR') {
+          console.log('IDCuenta column not found, searching by guest association');
+          
+          // Buscar reservas a través de la relación con huéspedes
+          const fallbackQuery = `
+            SELECT 
+              e.IDEstancia,
+              e.fechEntrada,
+              e.fechSalida,
+              e.estado,
+              e.montoTotal,
+              e.observaciones,
+              h.NumeroHabitacion,
+              h.IDHabitacion,
+              t.NombreTipo
+            FROM Estancia e
+            JOIN EstanciaHuesped eh ON e.IDEstancia = eh.IDEstancia
+            JOIN Huesped hu ON eh.IDHuesped = hu.IDHuesped
+            JOIN EstanciaHabitacion ehab ON e.IDEstancia = ehab.IDEstancia
+            JOIN habitacion h ON ehab.IDHabitacion = h.IDHabitacion
+            JOIN tipohabitacion t ON h.IDTipo = t.IDTipo
+            WHERE hu.IDCuenta = ? 
+            ORDER BY e.fechEntrada DESC
+          `;
+          
+          const [fallbackRows] = await connection.query(fallbackQuery, [accountId]);
+          return { success: true, reservations: fallbackRows };
+        }
+        throw error;
+      }
+      
     } catch (error) {
       console.error('Error en getReservationsByWebUser:', error);
       return { success: false, message: error.message };
