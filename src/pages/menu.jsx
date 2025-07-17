@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useGuestAuth } from '@/context/GuestAuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -18,6 +19,7 @@ export default function Menu() {
   const { guest, logout, loading: authLoading, isAuthenticated } = useGuestAuth();
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -78,6 +80,11 @@ export default function Menu() {
     setShowMobileMenu(false);
   };
 
+  // Función para verificar si la ruta está activa
+  const isActiveRoute = (pathname) => {
+    return router.pathname === pathname;
+  };
+
   useEffect(() => {
     // Estado de autenticación verificado
   }, [isAuthenticated, guest, authLoading]);
@@ -102,22 +109,22 @@ export default function Menu() {
         {/* Navegación desktop */}
         <nav className={styles.nav}>
           <ul>
-            <li>
+            <li className={isActiveRoute('/') ? styles.active : ''}>
               <Link href="/">
                 <span>Inicio</span>
               </Link>
             </li>
-            <li className={styles.active}>
+            <li className={isActiveRoute('/reservas') ? styles.active : ''}>
               <Link href="/reservas">
                 <span>Reservas</span>
               </Link>
             </li>
-            <li>
+            <li className={isActiveRoute('/contacto') ? styles.active : ''}>
               <Link href="/contacto">
                 <span>Contacto</span>
               </Link>
             </li>
-            <li>
+            <li className={isActiveRoute('/terminos') ? styles.active : ''}>
               <Link href="/terminos">
                 <span>Términos</span>
               </Link>
@@ -203,7 +210,7 @@ export default function Menu() {
           {/* Navegación móvil */}
           <nav className={styles.mobileNav}>
             <ul>
-              <li>
+              <li className={isActiveRoute('/') ? styles.active : ''}>
                 <Link href="/" onClick={closeMobileMenu}>
                   <span className={styles.mobileNavItem}>
                     <FontAwesomeIcon icon={faHome} />
@@ -211,7 +218,7 @@ export default function Menu() {
                   </span>
                 </Link>
               </li>
-              <li className={styles.active}>
+              <li className={isActiveRoute('/reservas') ? styles.active : ''}>
                 <Link href="/reservas" onClick={closeMobileMenu}>
                   <span className={styles.mobileNavItem}>
                     <FontAwesomeIcon icon={faCalendarAlt} />
@@ -219,7 +226,7 @@ export default function Menu() {
                   </span>
                 </Link>
               </li>
-              <li>
+              <li className={isActiveRoute('/contacto') ? styles.active : ''}>
                 <Link href="/contacto" onClick={closeMobileMenu}>
                   <span className={styles.mobileNavItem}>
                     <FontAwesomeIcon icon={faEnvelope} />
@@ -227,7 +234,7 @@ export default function Menu() {
                   </span>
                 </Link>
               </li>
-              <li>
+              <li className={isActiveRoute('/terminos') ? styles.active : ''}>
                 <Link href="/terminos" onClick={closeMobileMenu}>
                   <span className={styles.mobileNavItem}>
                     <FontAwesomeIcon icon={faEnvelope} />
