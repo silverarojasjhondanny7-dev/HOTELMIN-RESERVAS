@@ -201,8 +201,32 @@ export const authorizePayment = async (req, res) => {
 
         // Respuesta de autorización recibida
 
-        if (response.data && response.data.dataMap && response.data.dataMap.ACTION_CODE === '000') {
-            const transactionId = response.data.dataMap.TRANSACTION_ID;
+        // Manejar respuesta de Niubiz - pueden venir diferentes formatos
+        let isSuccess = false;
+        let transactionId = null;
+        let actionCode = null;
+        let actionDescription = null;
+        
+        // Verificar si la respuesta tiene el formato estándar de Niubiz
+        if (response.data && response.data.dataMap) {
+            actionCode = response.data.dataMap.ACTION_CODE;
+            actionDescription = response.data.dataMap.ACTION_DESCRIPTION;
+            transactionId = response.data.dataMap.TRANSACTION_ID;
+            
+            // Código 000 indica éxito
+            isSuccess = actionCode === '000';
+        } else if (response.data && response.data.data) {
+            // Formato alternativo de respuesta de Niubiz
+            const status = response.data.data.STATUS;
+            transactionId = response.data.data.SIGNATURE;
+            
+            // STATUS 'Accept' indica éxito, aunque venga con errorCode 400
+            isSuccess = status === 'Accept';
+            actionCode = status;
+            actionDescription = `Transaction ${status}`;
+        }
+        
+        if (isSuccess && transactionId) {
             // Pago autorizado exitosamente
             
             if (reservationId) {
@@ -212,12 +236,13 @@ export const authorizePayment = async (req, res) => {
             res.status(200).json({ 
                 success: true, 
                 transactionId,
-                actionCode: response.data.dataMap.ACTION_CODE,
-                ...response.data 
+                actionCode,
+                actionDescription,
+                details: response.data
             });
         } else {
-            const errorCode = response.data && response.data.dataMap ? response.data.dataMap.ACTION_CODE : 'unknown';
-            const errorMessage = response.data && response.data.dataMap ? response.data.dataMap.ACTION_DESCRIPTION : 'Payment authorization failed';
+            const errorCode = actionCode || 'unknown';
+            const errorMessage = actionDescription || 'Payment authorization failed';
             
             // Autorización de pago falló
             

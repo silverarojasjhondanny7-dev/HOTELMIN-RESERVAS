@@ -55,6 +55,7 @@ export default function ReservarHabitacion() {
   });
   const [observations, setObservations] = useState('');
   const [totalAmount, setTotalAmount] = useState(0);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   // Verificar autenticación al cargar
   useEffect(() => {
@@ -633,7 +634,28 @@ export default function ReservarHabitacion() {
               </div>
             )}
 
-            <button type="submit" onClick={handleOpenModal} className={styles.reserveButton} disabled={submitting.online || submitting.hotel || !selectedDates[0] || !selectedDates[1]}>
+            <div className={styles.termsSection}>
+              <label className={styles.termsCheckbox}>
+                <input 
+                  type="checkbox" 
+                  checked={termsAccepted}
+                  onChange={(e) => setTermsAccepted(e.target.checked)}
+                  required
+                />
+                <span className={styles.checkmark}></span>
+                He leído y acepto los{' '}
+                <a href="/terminos" target="_blank" rel="noopener noreferrer" className={styles.termsLink}>
+                  términos y condiciones
+                </a>
+              </label>
+            </div>
+
+            <button 
+              type="submit" 
+              onClick={handleOpenModal} 
+              className={styles.reserveButton} 
+              disabled={submitting.online || submitting.hotel || !selectedDates[0] || !selectedDates[1] || !termsAccepted}
+            >
               Confirmar Reserva
             </button>
 
