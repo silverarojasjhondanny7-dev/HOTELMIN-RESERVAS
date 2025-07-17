@@ -10,11 +10,51 @@ const PaymentResultPage = () => {
     const [paymentResult, setPaymentResult] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [alreadyProcessed, setAlreadyProcessed] = useState(false);
+
+    // Función para limpiar datos de pagos procesados antiguos (más de 24 horas)
+    const cleanOldProcessedPayments = () => {
+        const keys = Object.keys(localStorage);
+        const now = Date.now();
+        const oneDayMs = 24 * 60 * 60 * 1000; // 24 horas en milisegundos
+        
+        keys.forEach(key => {
+            if (key.startsWith('payment_processed_')) {
+                try {
+                    const data = JSON.parse(localStorage.getItem(key));
+                    if (data.timestamp && (now - data.timestamp) > oneDayMs) {
+                        localStorage.removeItem(key);
+                    }
+                } catch (e) {
+                    // Si hay error al parsear, eliminar la entrada
+                    localStorage.removeItem(key);
+                }
+            }
+        });
+    };
 
     useEffect(() => {
-        // Si hay un transactionToken, procesar la autorización del pago
-        // Incluso si faltan amount o purchaseNumber, intentar procesar
-        if (transactionToken) {
+        // Limpiar datos antiguos al cargar la página
+        cleanOldProcessedPayments();
+        // Verificar si este pago ya fue procesado
+        const processedKey = `payment_processed_${transactionToken}`;
+        const wasProcessed = localStorage.getItem(processedKey);
+        
+        if (wasProcessed) {
+            // Si ya fue procesado, mostrar el resultado guardado
+            try {
+                const savedResult = JSON.parse(wasProcessed);
+                setPaymentResult(savedResult);
+                setAlreadyProcessed(true);
+                return;
+            } catch (e) {
+                // Si hay error al parsear, continuar con el procesamiento normal
+                localStorage.removeItem(processedKey);
+            }
+        }
+        
+        // Si hay un transactionToken y no fue procesado, procesar la autorización del pago
+        if (transactionToken && !wasProcessed) {
             processPaymentAuthorization();
         }
     }, [transactionToken]);
@@ -87,49 +127,85 @@ const PaymentResultPage = () => {
                             // Limpiar los datos pendientes del localStorage
                             localStorage.removeItem('pendingReservation');
                             
-                            setPaymentResult({
+                            const successResult = {
                                 success: true,
                                 transactionId: response.data.transactionId,
                                 confirmed: true,
                                 reservationCreated: true,
                                 reservationId: reservationResponse.data.reservationId,
+                                timestamp: Date.now(),
                                 ...response.data
-                            });
+                            };
+                            
+                            // Guardar el resultado para evitar reprocesamiento
+                            const processedKey = `payment_processed_${transactionToken}`;
+                            localStorage.setItem(processedKey, JSON.stringify(successResult));
+                            
+                            setPaymentResult(successResult);
                         } else {
                             console.error('Failed to create reservation:', reservationResponse.data);
-                            setPaymentResult({
+                            const failedReservationResult = {
                                 success: true,
                                 transactionId: response.data.transactionId,
                                 confirmed: true,
                                 reservationCreated: false,
                                 reservationError: reservationResponse.data.message || 'Error al crear la reserva',
+                                timestamp: Date.now(),
                                 ...response.data
-                            });
+                            };
+                            
+                            // Guardar el resultado para evitar reprocesamiento
+                            const processedKey = `payment_processed_${transactionToken}`;
+                            localStorage.setItem(processedKey, JSON.stringify(failedReservationResult));
+                            
+                            setPaymentResult(failedReservationResult);
                         }
                     } catch (reservationError) {
                         console.error('Error creating reservation:', reservationError);
-                        setPaymentResult({
+                        const errorResult = {
                             success: true,
                             transactionId: response.data.transactionId,
                             confirmed: true,
                             reservationCreated: false,
                             reservationError: reservationError.response?.data?.message || 'Error al crear la reserva',
+                            timestamp: Date.now(),
                             ...response.data
-                        });
+                        };
+                        
+                        // Guardar el resultado para evitar reprocesamiento
+                        const processedKey = `payment_processed_${transactionToken}`;
+                        localStorage.setItem(processedKey, JSON.stringify(errorResult));
+                        
+                        setPaymentResult(errorResult);
                     }
                 } else {
                     console.error('No pending reservation data found in localStorage');
-                    setPaymentResult({
+                    const noPendingDataResult = {
                         success: true,
                         transactionId: response.data.transactionId,
                         confirmed: true,
                         reservationCreated: false,
                         reservationError: 'No se encontraron datos de reserva pendiente',
+                        timestamp: Date.now(),
                         ...response.data
-                    });
+                    };
+                    
+                    // Guardar el resultado para evitar reprocesamiento
+                    const processedKey = `payment_processed_${transactionToken}`;
+                    localStorage.setItem(processedKey, JSON.stringify(noPendingDataResult));
+                    
+                    setPaymentResult(noPendingDataResult);
                 }
             } else {
-                setPaymentResult(response.data);
+                // Pago no exitoso, guardar el resultado para evitar reprocesamiento
+                const failedPaymentResult = {
+                    ...response.data,
+                    timestamp: Date.now()
+                };
+                const processedKey = `payment_processed_${transactionToken}`;
+                localStorage.setItem(processedKey, JSON.stringify(failedPaymentResult));
+                
+                setPaymentResult(failedPaymentResult);
             }
         } catch (err) {
             console.error('Error processing payment authorization:', err);
@@ -155,6 +231,11 @@ const PaymentResultPage = () => {
             return (
                 <div style={{ padding: '20px', textAlign: 'center' }}>
                     <h1>¡Pago Exitoso!</h1>
+                    {alreadyProcessed && (
+                        <div style={{ backgroundColor: '#e3f2fd', padding: '10px', margin: '10px 0', borderRadius: '5px', fontSize: '0.9em' }}>
+                            ℹ️ Esta página fue recargada. Los datos mostrados corresponden al resultado del pago ya procesado.
+                        </div>
+                    )}
                     <p>✅ Tu pago ha sido {paymentResult.confirmed ? 'confirmado' : 'autorizado'}.</p>
                     <p><strong>ID de Transacción:</strong> {paymentResult.transactionId}</p>
                     <p><strong>Monto:</strong> S/ {amount}</p>

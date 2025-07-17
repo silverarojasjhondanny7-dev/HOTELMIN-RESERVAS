@@ -117,6 +117,11 @@ export default function Menu() {
                 <span>Contacto</span>
               </Link>
             </li>
+            <li>
+              <Link href="/terminos">
+                <span>Términos</span>
+              </Link>
+            </li>
             {!authLoading && (
               <>
                 {isAuthenticated ? (
@@ -219,6 +224,14 @@ export default function Menu() {
                   <span className={styles.mobileNavItem}>
                     <FontAwesomeIcon icon={faEnvelope} />
                     <span>Contacto</span>
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/terminos" onClick={closeMobileMenu}>
+                  <span className={styles.mobileNavItem}>
+                    <FontAwesomeIcon icon={faEnvelope} />
+                    <span>Términos</span>
                   </span>
                 </Link>
               </li>
