@@ -40,10 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# uploads y archivos de usuario
-/public/uploads/*
-!/public/uploads/.gitkeep
-
 # IDE y editores
 .vscode/
 .idea/

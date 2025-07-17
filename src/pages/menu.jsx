@@ -86,7 +86,7 @@ export default function Menu() {
     <>
       <header className={styles.header}>
         <div className={styles.logo}>
-          <span>HOTEL VALLE DE LOS CELAJES</span>
+          <span>HOTEL</span>
         </div>
 
         {/* Botón hamburguesa para móvil */}

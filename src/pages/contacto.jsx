@@ -1,7 +1,6 @@
 // src/pages/contacto.jsx
 import React from 'react';
 import Menu from './menu';
-import styles from '@/styles/globals.css';
 
 const ContactoPage = () => {
     return (
