@@ -448,7 +448,7 @@ export default class Reservation {
         }
       });
 
-      // ENVIAR EMAIL DE CONFIRMACIÓN
+      // ========== ENVIAR EMAIL DE CONFIRMACIÓN - MEJORADO ==========
       if (guestEmail) {
         const emailData = {
           guestEmail,
@@ -464,18 +464,72 @@ export default class Reservation {
           paymentStatus: finalPaymentStatus
         };
 
-        // Enviar email de forma asíncrona para no bloquear la respuesta
-        setImmediate(async () => {
-          try {
-            const emailResult = await sendReservationConfirmation(emailData);
-            if (emailResult.success) {
-              console.log('✅ Email de confirmación enviado exitosamente');
-            } else {
-              console.error('❌ Error enviando email:', emailResult.message);
-            }
-          } catch (error) {
-            console.error('❌ Error crítico enviando email:', error);
+        // ENVIAR EMAIL DE FORMA SÍNCRONA PARA DETECTAR ERRORES
+        try {
+          console.log('📧 Intentando enviar email de confirmación a:', guestEmail);
+          console.log('📧 Datos del email:', {
+            reservationId: stayId,
+            guestName,
+            roomNumber: emailData.roomNumber,
+            timestamp: new Date().toISOString()
+          });
+
+          const emailResult = await sendReservationConfirmation(emailData);
+          
+          if (emailResult.success) {
+            console.log('✅ Email de confirmación enviado exitosamente:', {
+              messageId: emailResult.messageId,
+              reservationId: stayId
+            });
+          } else {
+            console.error('❌ Error enviando email:', {
+              error: emailResult.message,
+              reservationId: stayId,
+              guestEmail
+            });
+            
+            // REINTENTO AUTOMÁTICO DESPUÉS DE 5 SEGUNDOS
+            setTimeout(async () => {
+              try {
+                console.log('🔄 Reintentando envío de email para reserva:', stayId);
+                const retryResult = await sendReservationConfirmation(emailData);
+                if (retryResult.success) {
+                  console.log('✅ Email enviado exitosamente en segundo intento');
+                } else {
+                  console.error('❌ Error en segundo intento de email:', retryResult.message);
+                }
+              } catch (retryError) {
+                console.error('❌ Error crítico en reintento de email:', retryError);
+              }
+            }, 5000);
           }
+        } catch (error) {
+          console.error('❌ Error crítico enviando email de confirmación:', {
+            error: error.message,
+            stack: error.stack,
+            reservationId: stayId,
+            guestEmail,
+            timestamp: new Date().toISOString()
+          });
+          
+          // REINTENTO DIFERIDO EN CASO DE ERROR CRÍTICO
+          setTimeout(async () => {
+            try {
+              console.log('🔄 Reintentando email después de error crítico para reserva:', stayId);
+              const retryResult = await sendReservationConfirmation(emailData);
+              if (retryResult.success) {
+                console.log('✅ Email enviado exitosamente después de error crítico');
+              }
+            } catch (retryError) {
+              console.error('❌ Error final en reintento de email:', retryError);
+            }
+          }, 10000);
+        }
+      } else {
+        console.warn('⚠️ No se pudo enviar email: dirección de correo no encontrada', {
+          reservationId: stayId,
+          accountId,
+          guestData: !!guestData
         });
       }
       
@@ -498,13 +552,23 @@ export default class Reservation {
       
     } catch (error) {
       await connection.rollback();
-      console.error('🚨 SEGURIDAD: Error en createReservation:', error);
+      console.error('🚨 SEGURIDAD: Error en createReservation:', {
+        error: error.message,
+        stack: error.stack,
+        reservationData: {
+          roomId: reservationData?.roomId,
+          checkIn: reservationData?.checkIn,
+          checkOut: reservationData?.checkOut,
+          totalAmount: reservationData?.totalAmount,
+          paymentMethod: reservationData?.paymentMethod
+        },
+        timestamp: new Date().toISOString()
+      });
       return { success: false, message: error.message };
     } finally {
       connection.release();
     }
-  }
-  // Actualizar función para incluir notificaciones por email
+  }  // Actualizar función para incluir notificaciones por email
   static async updateReservationStatus(reservationId, status) {
     const connection = await pool.getConnection();
     
