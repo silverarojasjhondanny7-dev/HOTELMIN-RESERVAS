@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { signIn, signOut } from 'next-auth/react';
 
@@ -7,62 +7,109 @@ const GuestAuthContext = createContext();
 export const GuestAuthProvider = ({ children }) => {
   const [guest, setGuest] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [initialized, setInitialized] = useState(false);
   const router = useRouter();
+  const sessionCheckRef = useRef(null);
+  const lastCheckTimeRef = useRef(0);
 
-  // Cargar datos del usuario al iniciar
+  // Cargar datos del usuario al iniciar - SOLO UNA VEZ
   useEffect(() => {
-    const loadGuest = () => {
-      if (typeof window !== 'undefined') {
+    const loadGuest = async () => {
+      if (typeof window !== 'undefined' && !initialized) {
+        setLoading(true);
+        
+        // Primero intentamos cargar desde localStorage
         const storedGuest = localStorage.getItem('guest');
         if (storedGuest) {
           try {
-            setGuest(JSON.parse(storedGuest));
+            const parsedGuest = JSON.parse(storedGuest);
+            setGuest(parsedGuest);
+            // Establecemos loading a false temporalmente para mostrar los datos
+            setLoading(false);
           } catch (error) {
             console.error('Error parsing guest data:', error);
             localStorage.removeItem('guest');
           }
         }
-        checkSession();  // Verificar sesión inmediatamente
+        
+        // Luego verificamos la sesión del servidor
+        await checkSession();
+        setInitialized(true);
       }
     };
+    
     loadGuest();
-  }, []);
+  }, []); // Sin dependencias para que solo se ejecute una vez
 
-  // Efecto para sincronizar cuando cambia la sesión de NextAuth
+  // Efecto optimizado para cambios de ruta
   useEffect(() => {
-    // En lugar de depender de useSession, verificamos la sesión en rutas protegidas
-    if (router.pathname === '/reservas' || router.pathname === '/perfil') {
-      checkSession();
+    if (!initialized) return;
+    
+    const now = Date.now();
+    // Solo verificar sesión si han pasado más de 30 segundos desde la última verificación
+    if (now - lastCheckTimeRef.current > 30000) {
+      checkSessionSilently();
     }
-  }, [router.pathname]);
+  }, [router.pathname, initialized]);
 
-  // Efecto para verificar la sesión en cada cambio de ruta
-  useEffect(() => {
-    if (!loading && router.pathname !== '/login') {
-      checkSession();
-    }
-  }, [router.pathname]);
-
-  // Función para verificar el estado de la sesión
-  const checkSession = async () => {
+  // Función para verificar el estado de la sesión sin mostrar loading
+  const checkSessionSilently = async () => {
     try {
-      setLoading(true);
+      const now = Date.now();
+      lastCheckTimeRef.current = now;
+      
       const response = await fetch('/api/check-session');
       const data = await response.json();
       
       if (data.isLoggedIn && data.guest) {
-        setGuest(data.guest);
-        localStorage.setItem('guest', JSON.stringify(data.guest));
+        // Solo actualizar si los datos son diferentes
+        const currentGuestStr = JSON.stringify(guest);
+        const newGuestStr = JSON.stringify(data.guest);
+        
+        if (currentGuestStr !== newGuestStr) {
+          setGuest(data.guest);
+          localStorage.setItem('guest', JSON.stringify(data.guest));
+        }
       } else if (!data.isLoggedIn && guest) {
         // Si no hay sesión pero tenemos datos de guest, limpiamos
         setGuest(null);
         localStorage.removeItem('guest');
       }
     } catch (error) {
-      console.error('Error checking session:', error);
-    } finally {
-      setLoading(false);
+      console.error('Error checking session silently:', error);
     }
+  };
+
+  // Función para verificar el estado de la sesión con loading
+  const checkSession = async () => {
+    // Cancelar verificación anterior si está en progreso
+    if (sessionCheckRef.current) {
+      return sessionCheckRef.current;
+    }
+
+    sessionCheckRef.current = (async () => {
+      try {
+        const response = await fetch('/api/check-session');
+        const data = await response.json();
+        
+        if (data.isLoggedIn && data.guest) {
+          setGuest(data.guest);
+          localStorage.setItem('guest', JSON.stringify(data.guest));
+        } else if (!data.isLoggedIn && guest) {
+          setGuest(null);
+          localStorage.removeItem('guest');
+        }
+        
+        lastCheckTimeRef.current = Date.now();
+      } catch (error) {
+        console.error('Error checking session:', error);
+      } finally {
+        setLoading(false);
+        sessionCheckRef.current = null;
+      }
+    })();
+
+    return sessionCheckRef.current;
   };
 
   const login = async (credentials) => {
@@ -94,7 +141,6 @@ export const GuestAuthProvider = ({ children }) => {
         setGuest(data.guest);
         localStorage.setItem('guest', JSON.stringify(data.guest));
         
-        // Verificar si hay un parámetro de redirección
         const redirectUrl = router.query.redirect || '/reservas';
         router.push(redirectUrl);
         
@@ -113,7 +159,6 @@ export const GuestAuthProvider = ({ children }) => {
   const loginWithGoogle = async () => {
     setLoading(true);
     try {
-      // Verificar si hay un parámetro de redirección
       const redirectUrl = router.query.redirect || '/reservas';
       
       await signIn('google', { 
@@ -121,7 +166,6 @@ export const GuestAuthProvider = ({ children }) => {
         callbackUrl: redirectUrl 
       });
       
-      // Esta parte no se ejecutará de inmediato debido al redirect
       return { success: true };
     } catch (error) {
       console.error('Google login error:', error);
@@ -132,9 +176,10 @@ export const GuestAuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
+      setLoading(true);
+      
       await signOut({ redirect: false });
       
-      // También eliminamos la sesión en el servidor
       await fetch('/api/guest-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -143,10 +188,19 @@ export const GuestAuthProvider = ({ children }) => {
       
       setGuest(null);
       localStorage.removeItem('guest');
+      lastCheckTimeRef.current = 0;
+      
       router.push('/reservas');
     } catch (error) {
       console.error('Logout error:', error);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  // Función para forzar actualización de datos
+  const refreshUserData = async () => {
+    await checkSession();
   };
 
   return (
@@ -155,9 +209,11 @@ export const GuestAuthProvider = ({ children }) => {
       login,
       loginWithGoogle,
       logout,
-      loading,
+      loading: loading && !guest, // Si tenemos guest, no mostramos loading
       isAuthenticated: !!guest,
-      checkSession
+      checkSession,
+      refreshUserData,
+      initialized
     }}>
       {children}
     </GuestAuthContext.Provider>

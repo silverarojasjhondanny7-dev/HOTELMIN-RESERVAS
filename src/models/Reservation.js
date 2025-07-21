@@ -1,6 +1,7 @@
 // src/models/Reservation.js
 import pool from '@/utils/db.js';
-
+import { sendReservationConfirmation, sendReservationStatusUpdate } from '@/services/emailService.js';
+import { crearNotif } from '@/services/notifService.js';
 // Función para asegurar que las columnas de pago existan
 const ensureEstadoColumnLength = async (connection) => {
     try {
@@ -242,7 +243,7 @@ export default class Reservation {
         observations,
         accountId, 
         paymentMethod = 'online',
-        paymentStatus, // 'approved', 'rejected', 'not_required'
+        paymentStatus,
         transactionId
       } = reservationData;
 
@@ -251,7 +252,6 @@ export default class Reservation {
         throw new Error('Datos de reserva incompletos - validación de seguridad fallida');
       }
 
-      // Validar que el monto sea positivo
       if (totalAmount <= 0) {
         throw new Error('El monto de la reserva debe ser mayor a cero');
       }
@@ -266,7 +266,6 @@ export default class Reservation {
         await connection.query('SELECT IDCuenta FROM Estancia LIMIT 1');
       } catch (error) {
         if (error.code === 'ER_BAD_FIELD_ERROR') {
-          // Agregar la columna IDCuenta si no existe
           await connection.query(`
             ALTER TABLE Estancia 
             ADD COLUMN IDCuenta INT NULL,
@@ -276,12 +275,15 @@ export default class Reservation {
       }
 
       let guestId = null;
+      let guestEmail = null;
+      let guestName = null;
       
-      // CORRECCIÓN: Siempre crear/actualizar el huésped cuando hay guestData
+      // Crear/actualizar el huésped cuando hay guestData
       if (guestData && guestData.document) {
         guestId = guestData.document;
+        guestEmail = guestData.email;
+        guestName = `${guestData.firstName} ${guestData.lastName}`;
         
-        // Insertar o actualizar datos del huésped
         await connection.query(`
           INSERT INTO Huesped (IDHuesped, tipoDocumento, nombres, apellidos, telefono, email, procedencia, IDCuenta)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -300,29 +302,48 @@ export default class Reservation {
           guestData.phone,
           guestData.email,
           guestData.origin,
-          accountId || null // Vincular con la cuenta si existe
+          accountId || null
         ]);
       }
 
-      // VALIDACIÓN DE SEGURIDAD CRÍTICA: Verificar disponibilidad nuevamente
+      // Si no hay guestData, buscar email del usuario autenticado
+      if (!guestEmail && accountId) {
+        const [accountData] = await connection.query(`
+          SELECT email, name FROM CuentaHuesped WHERE IDCuenta = ?
+        `, [accountId]);
+        
+        if (accountData.length > 0) {
+          guestEmail = accountData[0].email;
+          guestName = accountData[0].name || 'Usuario';
+        }
+      }
+
+      // Validación de seguridad final
       const finalAvailabilityCheck = await this.checkAvailability(roomId, checkIn, checkOut);
       if (!finalAvailabilityCheck.success || !finalAvailabilityCheck.available) {
         throw new Error('La habitación ya no está disponible - validación de seguridad fallida');
       }
 
+      // LÓGICA CORREGIDA PARA EL ESTADO Y PAGO
       let estado;
+      let finalPaymentStatus;
+      
       if (paymentMethod === 'online') {
+        // Para pagos online, usar el estado del pago recibido
         estado = paymentStatus === 'approved' ? 'Confirmado' : 'Fallida';
+        finalPaymentStatus = paymentStatus; // 'approved', 'pending', 'failed', etc.
       } else if (paymentMethod === 'hotel') {
-        estado = 'Reservado';
+        // Para pago en hotel, la reserva está confirmada pero el pago está pendiente
+        estado = 'Reservado'; // Estado de la reserva
+        finalPaymentStatus = 'pending'; // Estado del pago: PENDIENTE
       } else {
         estado = 'Reservado';
+        finalPaymentStatus = 'pending';
       }
 
-      // Crear estancia (reserva)
+      // Crear estancia (reserva) con la lógica corregida
       let stayResult;
       if (paymentMethod === 'online') {
-        // Para pagos online, incluir datos de pago
         [stayResult] = await connection.query(`
           INSERT INTO Estancia ( 
             tipoEstancia, 
@@ -343,11 +364,11 @@ export default class Reservation {
           totalAmount,
           observations || null,
           accountId || null,
-          paymentStatus,
+          finalPaymentStatus, // Usar el estado de pago correcto
           transactionId
         ]);
       } else {
-        // Para pagos en hotel, no incluir datos de pago
+        // Para pago en hotel, NO incluir transactionId y marcar como pending
         [stayResult] = await connection.query(`
           INSERT INTO Estancia ( 
             tipoEstancia, 
@@ -356,22 +377,24 @@ export default class Reservation {
             estado, 
             montoTotal, 
             observaciones,
-            IDCuenta
-          ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            IDCuenta,
+            paymentStatus
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `, [
           'Reserva',
           checkIn,
           checkOut,
-          estado,
+          estado, // 'Reservado'
           totalAmount,
           observations || null,
-          accountId || null
+          accountId || null,
+          finalPaymentStatus // 'pending' - NO PAGADO AÚN
         ]);
       }
 
       const stayId = stayResult.insertId;
 
-      // CORRECCIÓN: Crear relación EstanciaHuesped SIEMPRE que haya guestId
+      // Crear relación EstanciaHuesped si hay guestId
       if (guestId) {
         await connection.query(`
           INSERT INTO EstanciaHuesped (IDEstancia, IDHuesped)
@@ -384,17 +407,93 @@ export default class Reservation {
         VALUES (?, ?)
       `, [stayId, roomId]);
 
+      // Obtener información de la habitación para el email
+      const [roomData] = await connection.query(`
+        SELECT h.NumeroHabitacion, t.NombreTipo
+        FROM Habitacion h
+        JOIN TipoHabitacion t ON h.IDTipo = t.IDTipo
+        WHERE h.IDHabitacion = ?
+      `, [roomId]);
+
       await connection.commit();
       
-      // Log de seguridad
-      // Reserva creada con estado de seguridad validado
+      // CREAR NOTIFICACIÓN PARA ADMIN
+      const notifData = {
+        reservationId: stayId,
+        roomNumber: roomData[0]?.NumeroHabitacion || 'N/A',
+        roomType: roomData[0]?.NombreTipo || 'Estándar',
+        guestName: guestName || 'Usuario',
+        checkIn,
+        checkOut,
+        totalAmount,
+        paymentMethod,
+        paymentStatus: finalPaymentStatus
+      };
+
+      // Mensaje diferente según el método de pago
+      let notifMsg;
+      if (paymentMethod === 'hotel') {
+        notifMsg = `Nueva reserva (Pago pendiente): Habitación ${notifData.roomNumber} - ${notifData.guestName}`;
+      } else {
+        notifMsg = `Nueva reserva: Habitación ${notifData.roomNumber} - ${notifData.guestName}`;
+      }
+
+      // Crear notificación de forma asíncrona
+      setImmediate(async () => {
+        try {
+          await crearNotif('nueva_reserva', notifMsg, notifData);
+          console.log('✅ Notificación creada para admin');
+        } catch (error) {
+          console.error('❌ Error creando notificación:', error);
+        }
+      });
+
+      // ENVIAR EMAIL DE CONFIRMACIÓN
+      if (guestEmail) {
+        const emailData = {
+          guestEmail,
+          guestName: guestName || 'Usuario',
+          roomNumber: roomData[0]?.NumeroHabitacion || 'N/A',
+          roomType: roomData[0]?.NombreTipo || 'Estándar',
+          checkIn,
+          checkOut,
+          totalAmount,
+          reservationId: stayId,
+          status: estado,
+          paymentMethod,
+          paymentStatus: finalPaymentStatus
+        };
+
+        // Enviar email de forma asíncrona para no bloquear la respuesta
+        setImmediate(async () => {
+          try {
+            const emailResult = await sendReservationConfirmation(emailData);
+            if (emailResult.success) {
+              console.log('✅ Email de confirmación enviado exitosamente');
+            } else {
+              console.error('❌ Error enviando email:', emailResult.message);
+            }
+          } catch (error) {
+            console.error('❌ Error crítico enviando email:', error);
+          }
+        });
+      }
+      
+      // Mensaje de respuesta diferente según el método de pago
+      let responseMessage;
+      if (paymentMethod === 'hotel') {
+        responseMessage = 'Reserva creada exitosamente. El pago se realizará en el hotel. Se ha enviado un email de confirmación.';
+      } else {
+        responseMessage = 'Reserva creada exitosamente. Se ha enviado un email de confirmación.';
+      }
       
       return { 
         success: true, 
         reservationId: stayId,
         totalAmount: totalAmount,
         status: estado,
-        message: 'Reserva creada exitosamente'
+        paymentStatus: finalPaymentStatus,
+        message: responseMessage
       };
       
     } catch (error) {
@@ -405,10 +504,7 @@ export default class Reservation {
       connection.release();
     }
   }
-
-
-
-  // Nueva función para actualizar el estado de la reserva después del pago
+  // Actualizar función para incluir notificaciones por email
   static async updateReservationStatus(reservationId, status) {
     const connection = await pool.getConnection();
     
@@ -436,21 +532,69 @@ export default class Reservation {
 
       await connection.beginTransaction();
       
-      const [result] = await connection.query(`
-        UPDATE Estancia 
-        SET estado = ? 
-        WHERE IDEstancia = ?
-      `, [newStatus, reservationId]);
+      // Obtener datos del huésped antes de actualizar
+      const [reservationData] = await connection.query(`
+        SELECT 
+          e.IDEstancia,
+          e.estado as currentStatus,
+          h.email,
+          CONCAT(h.nombres, ' ', h.apellidos) as guestName,
+          c.email as accountEmail,
+          c.name as accountName
+        FROM Estancia e
+        LEFT JOIN EstanciaHuesped eh ON e.IDEstancia = eh.IDEstancia
+        LEFT JOIN Huesped h ON eh.IDHuesped = h.IDHuesped
+        LEFT JOIN CuentaHuesped c ON e.IDCuenta = c.IDCuenta
+        WHERE e.IDEstancia = ?
+      `, [reservationId]);
 
-      if (result.affectedRows === 0) {
-        await connection.rollback();
+      if (reservationData.length === 0) {
         throw new Error(`No se encontró la reserva con ID ${reservationId}`);
       }
 
-      await connection.commit();
+      const currentReservation = reservationData[0];
       
-      // Log de seguridad para auditoría
-      // Estado de reserva actualizado con validación de seguridad
+      // Solo enviar email si el estado realmente cambió
+      if (currentReservation.currentStatus !== newStatus) {
+        const [result] = await connection.query(`
+          UPDATE Estancia 
+          SET estado = ? 
+          WHERE IDEstancia = ?
+        `, [newStatus, reservationId]);
+
+        if (result.affectedRows === 0) {
+          await connection.rollback();
+          throw new Error(`No se pudo actualizar la reserva con ID ${reservationId}`);
+        }
+
+        await connection.commit();
+
+        // Enviar email de actualización
+        const guestEmail = currentReservation.email || currentReservation.accountEmail;
+        const guestName = currentReservation.guestName || currentReservation.accountName || 'Usuario';
+
+        if (guestEmail) {
+          const emailData = {
+            guestEmail,
+            guestName,
+            reservationId
+          };
+
+          // Enviar email de forma asíncrona
+          setImmediate(async () => {
+            try {
+              const emailResult = await sendReservationStatusUpdate(emailData, newStatus);
+              if (emailResult.success) {
+                console.log('✅ Email de actualización de estado enviado exitosamente');
+              } else {
+                console.error('❌ Error enviando email de actualización:', emailResult.message);
+              }
+            } catch (error) {
+              console.error('❌ Error crítico enviando email de actualización:', error);
+            }
+          });
+        }
+      }
       
       return { 
         success: true, 

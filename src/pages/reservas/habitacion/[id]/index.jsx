@@ -189,7 +189,7 @@ export default function RoomDetails() {
       </main>
 
       <footer className={styles.footer}>
-        <p>&copy; {new Date().getFullYear()} Hotel Valle de los Celajes. Todos los derechos reservados.</p>
+        <p>&copy; {new Date().getFullYear()} Hotel. Todos los derechos reservados.</p>
       </footer>
     </div>
   );
