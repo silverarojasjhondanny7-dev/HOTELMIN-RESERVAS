@@ -1,18 +1,42 @@
 // src/services/emailService.js
-import nodemailer from 'nodemailer';
+import { google } from 'googleapis';
 
-// Configurar el transportador de correo
-const createTransporter = () => {
-  return nodemailer.createTransport({  // ← CORREGIDO: createTransport (sin "er")
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER, // Tu email de Gmail
-      pass: process.env.EMAIL_APP_PASSWORD // Tu contraseña de aplicación
-    }
+// Configurar OAuth2 client para Gmail API
+const createGmailClient = () => {
+  const oauth2Client = new google.auth.OAuth2(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    process.env.NEXTAUTH_URL
+  );
+
+  // Token de refresh - necesitas generarlo una vez (ver instrucciones abajo)
+  oauth2Client.setCredentials({
+    refresh_token: process.env.GMAIL_REFRESH_TOKEN,
   });
+
+  return google.gmail({ version: 'v1', auth: oauth2Client });
 };
 
-// Plantilla HTML para confirmación de reserva
+// Función para crear el mensaje de email en formato MIME
+const createEmailMessage = (to, subject, htmlContent) => {
+  const message = [
+    `From: "Reservas Hotel" <${process.env.GMAIL_USER}>`,
+    `To: ${to}`,
+    `Subject: ${subject}`,
+    'Content-Type: text/html; charset=utf-8',
+    'MIME-Version: 1.0',
+    '',
+    htmlContent
+  ].join('\n');
+
+  return Buffer.from(message)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+};
+
+// Plantilla HTML para confirmación de reserva (misma que tenías)
 const getReservationEmailTemplate = (reservationData) => {
   const { 
     guestName, 
@@ -49,9 +73,8 @@ const getReservationEmailTemplate = (reservationData) => {
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Confirmación de Reserva</title>
+        <title>Confirmacion de Reserva</title>
         <style>
-            /* Email styles - Tamaños reducidos */
             body {
                 font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
                 line-height: 1.4;
@@ -165,140 +188,12 @@ const getReservationEmailTemplate = (reservationData) => {
             .footer p {
                 margin: 3px 0;
             }
-
-            .button {
-                display: inline-block;
-                background: #667eea;
-                color: white;
-                padding: 10px 25px;
-                text-decoration: none;
-                border-radius: 5px;
-                margin: 15px 0;
-                font-weight: 600;
-                font-size: 14px;
-            }
-
-            .warning-box {
-                background: #fef3cd;
-                border: 1px solid #fbbf24;
-                padding: 12px;
-                border-radius: 6px;
-                margin: 15px 0;
-                font-size: 14px;
-            }
-
-            .help-section {
-                margin: 20px 0;
-                padding: 15px;
-                background: #ecfdf5;
-                border-radius: 6px;
-            }
-
-            .help-section h4 {
-                margin: 0 0 8px 0;
-                font-size: 16px;
-            }
-
-            .help-section p {
-                margin: 5px 0;
-                font-size: 14px;
-            }
-
-            .help-section ul {
-                margin: 8px 0;
-                padding-left: 20px;
-            }
-
-            .help-section li {
-                margin: 3px 0;
-                font-size: 14px;
-            }
-
-            .update-container {
-                font-family: Arial, sans-serif;
-                max-width: 600px;
-                margin: 0 auto;
-                padding: 15px;
-            }
-
-            .update-header {
-                background: #667eea;
-                color: white;
-                padding: 15px;
-                text-align: center;
-                border-radius: 6px 6px 0 0;
-            }
-
-            .update-header h1 {
-                margin: 0;
-                font-size: 20px;
-            }
-
-            .update-content {
-                background: white;
-                padding: 20px;
-                border: 1px solid #ddd;
-                border-radius: 0 0 6px 6px;
-            }
-
-            .update-content h2 {
-                margin: 0 0 10px 0;
-                font-size: 18px;
-            }
-
-            .update-content p {
-                margin: 6px 0;
-                font-size: 14px;
-            }
-
-            .update-info {
-                background: #f8fafc;
-                padding: 15px;
-                border-left: 4px solid #667eea;
-                margin: 15px 0;
-            }
-
-            .update-info h3 {
-                margin: 0 0 8px 0;
-                font-size: 16px;
-            }
-
-            .update-info p {
-                margin: 4px 0;
-                font-size: 14px;
-            }
-
-            @media (max-width: 600px) {
-                .container { 
-                    margin: 8px; 
-                }
-                .content { 
-                    padding: 15px; 
-                }
-                .header {
-                    padding: 15px;
-                }
-                .detail-row { 
-                    flex-direction: column; 
-                    font-size: 13px;
-                }
-                .detail-label { 
-                    margin-bottom: 3px; 
-                }
-                .amount {
-                    font-size: 18px;
-                    padding: 10px;
-                }
-                .help-section {
-                    padding: 12px;
-                }
-            }
         </style>
     </head>
     <body>
         <div class="container">
             <div class="header">
-                <h1>🏨 Confirmación de Reserva</h1>
+                <h1>Confirmacion de Reserva</h1>
                 <p>¡Gracias por elegir nuestro hotel!</p>
             </div>
             
@@ -373,34 +268,34 @@ const getReservationEmailTemplate = (reservationData) => {
   `;
 };
 
-// Función principal para enviar email de confirmación
+// Función principal para enviar email de confirmación con Gmail API
 export const sendReservationConfirmation = async (reservationData) => {
   try {
-    const transporter = createTransporter();
+    const gmail = createGmailClient();
     
-    const { guestEmail, guestName } = reservationData;
+    const { guestEmail, guestName, reservationId } = reservationData;
     
-    const mailOptions = {
-      from: {
-        name: 'Hotel Reservas',
-        address: process.env.EMAIL_USER
+    const subject = `Confirmacion de Reserva #${reservationId}`;
+    const htmlContent = getReservationEmailTemplate(reservationData);
+    
+    const rawMessage = createEmailMessage(guestEmail, subject, htmlContent);
+    
+    const result = await gmail.users.messages.send({
+      userId: 'me',
+      requestBody: {
+        raw: rawMessage,
       },
-      to: guestEmail,
-      subject: `✅ Confirmación de Reserva #${reservationData.reservationId}`,
-      html: getReservationEmailTemplate(reservationData)
-    };
-
-    const info = await transporter.sendMail(mailOptions);
+    });
     
     console.log('📧 Email de confirmación enviado:', {
-      messageId: info.messageId,
+      messageId: result.data.id,
       to: guestEmail,
-      reservationId: reservationData.reservationId
+      reservationId: reservationId
     });
     
     return {
       success: true,
-      messageId: info.messageId,
+      messageId: result.data.id,
       message: 'Email de confirmación enviado exitosamente'
     };
     
@@ -417,7 +312,7 @@ export const sendReservationConfirmation = async (reservationData) => {
 // Función para enviar email de actualización de estado
 export const sendReservationStatusUpdate = async (reservationData, newStatus) => {
   try {
-    const transporter = createTransporter();
+    const gmail = createGmailClient();
     
     const { guestEmail, guestName, reservationId } = reservationData;
     
@@ -431,38 +326,38 @@ export const sendReservationStatusUpdate = async (reservationData, newStatus) =>
       return statusMessages[status] || `📋 Estado actualizado: ${status}`;
     };
 
-    const mailOptions = {
-      from: {
-        name: 'Hotel Reservas',
-        address: process.env.EMAIL_USER
-      },
-      to: guestEmail,
-      subject: `🔔 Actualización de Reserva #${reservationId}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="background: #667eea; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
-            <h1>Actualización de Reserva</h1>
-          </div>
-          <div style="background: white; padding: 30px; border: 1px solid #ddd; border-radius: 0 0 8px 8px;">
-            <h2>Hola ${guestName},</h2>
-            <p>Te informamos que el estado de tu reserva ha sido actualizado:</p>
-            <div style="background: #f8fafc; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
-              <h3>${getStatusMessage(newStatus)}</h3>
-              <p><strong>N° de Reserva:</strong> #${reservationId}</p>
-              <p><strong>Nuevo Estado:</strong> ${newStatus}</p>
-            </div>
-            <p>Si tienes alguna consulta, no dudes en contactarnos.</p>
-            <p><strong>El Equipo del Hotel</strong></p>
-          </div>
+    const subject = `🔔 Actualización de Reserva #${reservationId}`;
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: #667eea; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+          <h1>Actualización de Reserva</h1>
         </div>
-      `
-    };
-
-    const info = await transporter.sendMail(mailOptions);
+        <div style="background: white; padding: 30px; border: 1px solid #ddd; border-radius: 0 0 8px 8px;">
+          <h2>Hola ${guestName},</h2>
+          <p>Te informamos que el estado de tu reserva ha sido actualizado:</p>
+          <div style="background: #f8fafc; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
+            <h3>${getStatusMessage(newStatus)}</h3>
+            <p><strong>N° de Reserva:</strong> #${reservationId}</p>
+            <p><strong>Nuevo Estado:</strong> ${newStatus}</p>
+          </div>
+          <p>Si tienes alguna consulta, no dudes en contactarnos.</p>
+          <p><strong>El Equipo del Hotel</strong></p>
+        </div>
+      </div>
+    `;
+    
+    const rawMessage = createEmailMessage(guestEmail, subject, htmlContent);
+    
+    const result = await gmail.users.messages.send({
+      userId: 'me',
+      requestBody: {
+        raw: rawMessage,
+      },
+    });
     
     return {
       success: true,
-      messageId: info.messageId,
+      messageId: result.data.id,
       message: 'Email de actualización enviado exitosamente'
     };
     
