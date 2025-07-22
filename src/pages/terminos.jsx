@@ -112,8 +112,8 @@ const TerminosPage = () => {
                     </p>
                     <ul>
                         <li><strong>Email:</strong> info@hotelvallecelajes.com</li>
-                        <li><strong>Teléfono:</strong> +51 84 123-4567</li>
-                        <li><strong>Dirección:</strong> Av. Principal 123, Valle de los Celajes, Cusco, Perú</li>
+                        <li><strong>Teléfono:</strong> +51 900507780</li>
+                        <li><strong>Dirección:</strong> Av. Principal 123, Valle de los Celajes, Talavera, Perú</li>
                     </ul>
                 </section>
 
