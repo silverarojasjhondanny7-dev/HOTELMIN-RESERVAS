@@ -75,9 +75,16 @@ const PaymentPage = () => {
     if (!amount || !purchaseNumber) {
         return (
             <div className={styles.container}>
-                <h1>Error</h1>
-                <p>Faltan parámetros de pago requeridos.</p>
-                <button onClick={() => router.back()}>Volver</button>
+                <div className={styles.paymentCard}>
+                    <div className={styles.header}>
+                        <h1>Error</h1>
+                    </div>
+                    <div className={styles.errorBox}>
+                        <h3>Parámetros Faltantes</h3>
+                        <p>Faltan parámetros de pago requeridos para procesar la transacción.</p>
+                    </div>
+                    <button className={styles.retryButton} onClick={() => router.back()}>Volver</button>
+                </div>
             </div>
         );
     }
@@ -85,72 +92,90 @@ const PaymentPage = () => {
     if (hasError) {
         return (
             <div className={styles.container}>
-                <h1>Error en el Pago</h1>
-                <div className={styles.waitingBox}>
-                    <p>❌ {error}</p>
+                <div className={styles.paymentCard}>
+                    <div className={styles.header}>
+                        <h1>Error en el Pago</h1>
+                    </div>
+                    <div className={styles.errorBox}>
+                        <h3>Error de Procesamiento</h3>
+                        <p>❌ {error}</p>
+                    </div>
+                    <button className={styles.retryButton} onClick={() => router.back()}>Volver</button>
                 </div>
-                <button onClick={() => router.back()}>Volver</button>
             </div>
         );
     }
 
     return (
         <div className={styles.container}>
-            <h1>Procesando Pago</h1>
-            <div className={styles.infoBox}>
-                <h2>Información del Pago</h2>
-                <p><strong>Monto:</strong> S/ {amount}</p>
-                <p><strong>Número de Compra:</strong> {purchaseNumber}</p>
-            </div>
-
-            {loading && (
-                <div className={styles.waitingBox}>
-                    <p>⏳ Creando sesión de pago...</p>
+            <div className={styles.paymentCard}>
+                <div className={styles.header}>
+                    <h1>Procesando Pago</h1>
                 </div>
-            )}
+                <div className={styles.infoBox}>
+                    <h2>Información del Pago</h2>
+                    <p><strong>Monto:</strong> S/ {amount}</p>
+                    <p><strong>Número de Compra:</strong> {purchaseNumber}</p>
+                </div>
 
-            {!activeSessionKey && !loading && (
-                <div className={styles.waitingBox}>
-                    <p>⏳ Preparando sesión de pago...</p>
-                    {error && (
-                        <div className={styles.errorBox}>
-                            <h3>Error</h3>
-                            <p>Ha ocurrido un error al procesar el pago. Por favor, intenta nuevamente.</p>
-                            <button onClick={handleRetrySessionToken} className={styles.retryButton}>
-                                Reintentar
-                            </button>
+                {loading && (
+                    <div className={styles.waitingBox}>
+                        <p>⏳ Creando sesión de pago...</p>
+                    </div>
+                )}
+
+                {!activeSessionKey && !loading && (
+                    <div className={styles.waitingBox}>
+                        <p>⏳ Preparando sesión de pago...</p>
+                        {error && (
+                            <div className={styles.errorBox}>
+                                <h3>Error de Sesión</h3>
+                                <p>Ha ocurrido un error al procesar el pago. Por favor, intenta nuevamente.</p>
+                                <button onClick={handleRetrySessionToken} className={styles.retryButton}>
+                                    Reintentar
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {activeSessionKey && paymentStatus === 'idle' && !scriptLoaded && (
+                    <div className={styles.waitingBox}>
+                        <p>⏳ Cargando sistema de pagos seguro...</p>
+                    </div>
+                )}
+
+                {activeSessionKey && paymentStatus === 'idle' && scriptLoaded && (
+                    <div className={styles.waitingBox}>
+                        <p>⏳ Configurando formulario de pago...</p>
+                    </div>
+                )}
+
+                {paymentStatus === 'ready' && (
+                    <div className={styles.waitingBox}>
+                        <p>✅ Formulario de pago listo. Haz clic en el botón para continuar.</p>
+                    </div>
+                )}
+
+                {paymentStatus === 'error' && (
+                    <div className={styles.errorBox}>
+                        <h3>Error de Configuración</h3>
+                        <p>❌ Error en la configuración del pago</p>
+                        <button className={styles.retryButton} onClick={() => window.location.reload()}>Recargar página</button>
+                    </div>
+                )}
+
+                <div id="niubiz-payment-button" className={styles.paymentButton}>
+                    {paymentStatus !== 'ready' && (
+                        <div className={styles.buttonPlaceholder}>
+                            <div className={styles.placeholderContent}>
+                                <div className={styles.placeholderIcon}>💳</div>
+                                <span>Preparando botón de pago...</span>
+                            </div>
                         </div>
                     )}
+                    {/* El botón será insertado automáticamente por Niubiz */}
                 </div>
-            )}
-
-            {activeSessionKey && paymentStatus === 'idle' && !scriptLoaded && (
-                <div className={styles.waitingBox}>
-                    <p>⏳ Esperando que se cargue el script de Niubiz...</p>
-                </div>
-            )}
-
-            {activeSessionKey && paymentStatus === 'idle' && scriptLoaded && (
-                <div className={styles.waitingBox}>
-                    <p>⏳ Configurando formulario de pago...</p>
-                </div>
-            )}
-
-            {paymentStatus === 'ready' && (
-                <div className={styles.waitingBox}>
-                    <p>✅ Formulario de pago listo. Haz clic en el botón para continuar.</p>
-                </div>
-            )}
-
-            {paymentStatus === 'error' && (
-                <div className={styles.waitingBox}>
-                    <p>❌ Error en la configuración del pago</p>
-                    <button onClick={() => window.location.reload()}>Recargar página</button>
-                </div>
-            )}
-
-            <div id="niubiz-payment-button" className={styles.paymentButton}>
-                {/* El botón será insertado automáticamente por Niubiz */}
             </div>
 
             <Script

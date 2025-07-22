@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import axios from 'axios';
+import Modal from '@/components/Modal';
+import styles from '@/styles/payment-result.module.css';
 
 const PaymentResultPage = () => {
     const router = useRouter();
@@ -218,10 +220,15 @@ const PaymentResultPage = () => {
     // Si está cargando la autorización
     if (loading) {
         return (
-            <div style={{ padding: '20px', textAlign: 'center' }}>
-                <h1>Procesando Pago...</h1>
-                <p>⏳ Verificando la autorización del pago, por favor espera...</p>
-            </div>
+            <Modal isOpen={true} onClose={() => {}}>
+                <div className={styles.modalContent}>
+                    <div className={styles.loadingContainer}>
+                        <div className={styles.spinner}></div>
+                        <h2 className={styles.title}>Procesando Pago...</h2>
+                        <p className={styles.message}>⏳ Verificando la autorización del pago, por favor espera...</p>
+                    </div>
+                </div>
+            </Modal>
         );
     }
 
@@ -229,78 +236,115 @@ const PaymentResultPage = () => {
     if (paymentResult) {
         if (paymentResult.success) {
             return (
-                <div style={{ padding: '20px', textAlign: 'center' }}>
-                    <h1>¡Pago Exitoso!</h1>
-                    {alreadyProcessed && (
-                        <div style={{ backgroundColor: '#e3f2fd', padding: '10px', margin: '10px 0', borderRadius: '5px', fontSize: '0.9em' }}>
-                            ℹ️ Esta página fue recargada. Los datos mostrados corresponden al resultado del pago ya procesado.
-                        </div>
-                    )}
-                    <p>✅ Tu pago ha sido {paymentResult.confirmed ? 'confirmado' : 'autorizado'}.</p>
-                    <p><strong>ID de Transacción:</strong> {paymentResult.transactionId}</p>
-                    <p><strong>Monto:</strong> S/ {amount}</p>
-                    
-                    {/* Estado del pago */}
-                    {paymentResult.confirmed ? (
-                        <p style={{ color: 'green' }}>✅ Pago confirmado exitosamente</p>
-                    ) : (
-                        <div>
-                            <p style={{ color: 'orange' }}>⚠️ Pago autorizado pero pendiente de confirmación</p>
-                            {paymentResult.confirmationError && (
-                                <p style={{ color: 'red', fontSize: '0.9em' }}>
-                                    Error de confirmación: {paymentResult.confirmationError}
-                                </p>
+                <Modal isOpen={true} onClose={() => router.push('/')}>
+                    <div className={styles.modalContent}>
+                        <div className={styles.successContainer}>
+                            <div className={styles.iconContainer}>
+                                <svg className={styles.successIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                </svg>
+                            </div>
+                            <h2 className={styles.title}>¡Pago Exitoso!</h2>
+                            {alreadyProcessed && (
+                                <div className={styles.infoAlert}>
+                                    ℹ️ Esta página fue recargada. Los datos mostrados corresponden al resultado del pago ya procesado.
+                                </div>
                             )}
-                        </div>
-                    )}
-                    
-                    {/* Estado de la reserva */}
-                    {paymentResult.reservationCreated ? (
-                        <div>
-                            <p style={{ color: 'green' }}>🏨 Reserva creada exitosamente</p>
-                            {paymentResult.reservationId && (
-                                <p><strong>ID de Reserva:</strong> {paymentResult.reservationId}</p>
+                            <p className={styles.message}>✅ Tu pago ha sido {paymentResult.confirmed ? 'confirmado' : 'autorizado'}.</p>
+                            
+                            <div className={styles.paymentDetails}>
+                                <div className={styles.detailRow}>
+                                    <span className={styles.label}>ID de Transacción:</span>
+                                    <span className={styles.value}>{paymentResult.transactionId}</span>
+                                </div>
+                                <div className={styles.detailRow}>
+                                    <span className={styles.label}>Monto:</span>
+                                    <span className={styles.value}>S/ {amount}</span>
+                                </div>
+                            </div>
+                            
+                            {/* Estado del pago */}
+                            {paymentResult.confirmed ? (
+                                <div className={styles.statusSuccess}>
+                                    ✅ Pago confirmado exitosamente
+                                </div>
+                            ) : (
+                                <div className={styles.statusWarning}>
+                                    ⚠️ Pago autorizado pero pendiente de confirmación
+                                    {paymentResult.confirmationError && (
+                                        <div className={styles.errorText}>
+                                            Error de confirmación: {paymentResult.confirmationError}
+                                        </div>
+                                    )}
+                                </div>
                             )}
-                        </div>
-                    ) : (
-                        <div>
-                            <p style={{ color: 'red' }}>❌ Error al crear la reserva</p>
-                            {paymentResult.reservationError && (
-                                <p style={{ color: 'red', fontSize: '0.9em' }}>
-                                    {paymentResult.reservationError}
-                                </p>
+                            
+                            {/* Estado de la reserva */}
+                            {paymentResult.reservationCreated ? (
+                                <div className={styles.reservationSuccess}>
+                                    🏨 Reserva creada exitosamente
+                                    {paymentResult.reservationId && (
+                                        <div className={styles.detailRow}>
+                                            <span className={styles.label}>ID de Reserva:</span>
+                                            <span className={styles.value}>{paymentResult.reservationId}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className={styles.reservationError}>
+                                    ❌ Error al crear la reserva
+                                    {paymentResult.reservationError && (
+                                        <div className={styles.errorText}>
+                                            {paymentResult.reservationError}
+                                        </div>
+                                    )}
+                                    <div className={styles.helpText}>
+                                        Por favor contacta con el hotel para resolver este problema.
+                                    </div>
+                                </div>
                             )}
-                            <p style={{ fontSize: '0.9em', color: '#666' }}>
-                                Por favor contacta con el hotel para resolver este problema.
-                            </p>
+                            
+                            <div className={styles.actions}>
+                                <Link href="/mis-reservas" className={styles.primaryButton}>
+                                    Ver mis reservas
+                                </Link>
+                                <Link href="/" className={styles.secondaryButton}>
+                                    Volver al inicio
+                                </Link>
+                            </div>
                         </div>
-                    )}
-                    
-                    <div style={{ marginTop: '20px' }}>
-                        <Link href="/mis-reservas" style={{ marginRight: '10px' }}>
-                            Ver mis reservas
-                        </Link>
-                        <Link href="/">
-                            Volver al inicio
-                        </Link>
                     </div>
-                </div>
+                </Modal>
             );
         } else {
             return (
-                <div style={{ padding: '20px', textAlign: 'center' }}>
-                    <h1>Error en el Pago</h1>
-                    <p>❌ {paymentResult.message || 'El pago no pudo ser procesado.'}</p>
-                    <p><strong>Código de Error:</strong> {paymentResult.errorCode}</p>
-                    <div style={{ marginTop: '20px' }}>
-                        <Link href="/" style={{ marginRight: '10px' }}>
-                            Intentar de nuevo
-                        </Link>
-                        <Link href="/mis-reservas">
-                            Ver mis reservas
-                        </Link>
+                <Modal isOpen={true} onClose={() => router.push('/')}>
+                    <div className={styles.modalContent}>
+                        <div className={styles.errorContainer}>
+                            <div className={styles.iconContainer}>
+                                <svg className={styles.errorIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </div>
+                            <h2 className={styles.title}>Error en el Pago</h2>
+                            <p className={styles.message}>❌ {paymentResult.message || 'El pago no pudo ser procesado.'}</p>
+                            <div className={styles.paymentDetails}>
+                                <div className={styles.detailRow}>
+                                    <span className={styles.label}>Código de Error:</span>
+                                    <span className={styles.value}>{paymentResult.errorCode}</span>
+                                </div>
+                            </div>
+                            <div className={styles.actions}>
+                                <Link href="/" className={styles.primaryButton}>
+                                    Intentar de nuevo
+                                </Link>
+                                <Link href="/mis-reservas" className={styles.secondaryButton}>
+                                    Ver mis reservas
+                                </Link>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                </Modal>
             );
         }
     }
@@ -308,50 +352,94 @@ const PaymentResultPage = () => {
     // Si hay un error en la autorización
     if (error) {
         return (
-            <div style={{ padding: '20px', textAlign: 'center' }}>
-                <h1>Error en el Pago</h1>
-                <p>❌ {error}</p>
-                <Link href="/">
-                    Volver al inicio
-                </Link>
-            </div>
+            <Modal isOpen={true} onClose={() => router.push('/')}>
+                <div className={styles.modalContent}>
+                    <div className={styles.errorContainer}>
+                        <div className={styles.iconContainer}>
+                            <svg className={styles.errorIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </div>
+                        <h2 className={styles.title}>Error en el Pago</h2>
+                        <p className={styles.message}>❌ {error}</p>
+                        <div className={styles.actions}>
+                            <Link href="/" className={styles.primaryButton}>
+                                Volver al inicio
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </Modal>
         );
     }
 
     // Manejo de otros estados (success, timeout, etc.)
     if (success === 'true') {
         return (
-            <div style={{ padding: '20px', textAlign: 'center' }}>
-                <h1>¡Pago Exitoso!</h1>
-                <p>Tu reserva ha sido confirmada.</p>
-                <Link href="/mis-reservas">
-                    Ver mis reservas
-                </Link>
-            </div>
+            <Modal isOpen={true} onClose={() => router.push('/')}>
+                <div className={styles.modalContent}>
+                    <div className={styles.successContainer}>
+                        <div className={styles.iconContainer}>
+                            <svg className={styles.successIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                        <h2 className={styles.title}>¡Pago Exitoso!</h2>
+                        <p className={styles.message}>Tu reserva ha sido confirmada.</p>
+                        <div className={styles.actions}>
+                            <Link href="/mis-reservas" className={styles.primaryButton}>
+                                Ver mis reservas
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </Modal>
         );
     }
 
     if (status === 'timeout') {
         return (
-            <div style={{ padding: '20px', textAlign: 'center' }}>
-                <h1>Tiempo Agotado</h1>
-                <p>⏰ El tiempo para completar el pago ha expirado.</p>
-                <Link href="/">
-                    Intentar de nuevo
-                </Link>
-            </div>
+            <Modal isOpen={true} onClose={() => router.push('/')}>
+                <div className={styles.modalContent}>
+                    <div className={styles.warningContainer}>
+                        <div className={styles.iconContainer}>
+                            <svg className={styles.warningIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <h2 className={styles.title}>Tiempo Agotado</h2>
+                        <p className={styles.message}>⏰ El tiempo para completar el pago ha expirado.</p>
+                        <div className={styles.actions}>
+                            <Link href="/" className={styles.primaryButton}>
+                                Intentar de nuevo
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </Modal>
         );
     }
 
     // Estado por defecto (error)
     return (
-        <div style={{ padding: '20px', textAlign: 'center' }}>
-            <h1>Error en el Pago</h1>
-            <p>Hubo un problema al procesar tu pago. Por favor, inténtalo de nuevo.</p>
-            <Link href="/">
-                Volver al inicio
-            </Link>
-        </div>
+        <Modal isOpen={true} onClose={() => router.push('/')}>
+            <div className={styles.modalContent}>
+                <div className={styles.errorContainer}>
+                    <div className={styles.iconContainer}>
+                        <svg className={styles.errorIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </div>
+                    <h2 className={styles.title}>Error en el Pago</h2>
+                    <p className={styles.message}>Hubo un problema al procesar tu pago. Por favor, inténtalo de nuevo.</p>
+                    <div className={styles.actions}>
+                        <Link href="/" className={styles.primaryButton}>
+                            Volver al inicio
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        </Modal>
     );
 };
 
