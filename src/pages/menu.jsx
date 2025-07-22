@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useGuestAuth } from '@/context/GuestAuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -10,7 +11,8 @@ import {
   faHome,
   faCalendarAlt,
   faEnvelope,
-  faHistory
+  faHistory,
+  faFileContract
 } from '@fortawesome/free-solid-svg-icons';
 import styles from '@/styles/menu.module.css';
 
@@ -18,7 +20,48 @@ export default function Menu() {
   const { guest, logout, loading: authLoading, isAuthenticated } = useGuestAuth();
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const router = useRouter();
 
+  // Memoizar los datos del usuario para evitar re-renders innecesarios
+  const userData = useMemo(() => {
+    if (!guest) return null;
+    
+    const displayName = guest.nombres && guest.apellidos 
+      ? `${guest.nombres} ${guest.apellidos}` 
+      : guest.name || guest.email?.split('@')[0] || 'Usuario';
+    
+    const profileImage = guest.image || '/default-user.jpg';
+    
+    return {
+      displayName,
+      profileImage,
+      email: guest.email
+    };
+  }, [guest]);
+
+  // Callbacks memoizados para evitar re-renders
+  const toggleUserDropdown = useCallback(() => {
+    setShowUserDropdown(prev => !prev);
+  }, []);
+
+  const toggleMobileMenu = useCallback(() => {
+    setShowMobileMenu(prev => !prev);
+  }, []);
+
+  const closeMobileMenu = useCallback(() => {
+    setShowMobileMenu(false);
+  }, []);
+
+  const isActiveRoute = useCallback((pathname) => {
+    return router.pathname === pathname;
+  }, [router.pathname]);
+
+  const handleLogout = useCallback(() => {
+    logout();
+    closeMobileMenu();
+  }, [logout, closeMobileMenu]);
+
+  // Effect para cerrar dropdowns al hacer click fuera
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (showUserDropdown && !event.target.closest('[data-dropdown="user"]')) {
@@ -32,61 +75,24 @@ export default function Menu() {
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showUserDropdown, showMobileMenu]);
 
+  // Effect para controlar el scroll del body
   useEffect(() => {
-    if (showMobileMenu) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-
+    document.body.style.overflow = showMobileMenu ? 'hidden' : 'unset';
     return () => {
       document.body.style.overflow = 'unset';
     };
   }, [showMobileMenu]);
 
-  const getDisplayName = () => {
-    if (!guest) return '';
-    
-    if (guest.nombres && guest.apellidos) {
-      return `${guest.nombres} ${guest.apellidos}`;
-    } else if (guest.name) {
-      return guest.name;
-    } else {
-      return guest.email?.split('@')[0] || 'Usuario';
-    }
-  };
-
-  const getProfileImage = () => {
-    if (!guest) return '/default-user.jpg';
-    return guest.image || '/default-user.jpg';
-  };
-
-  const toggleUserDropdown = () => {
-    setShowUserDropdown(!showUserDropdown);
-  };
-
-  const toggleMobileMenu = () => {
-    setShowMobileMenu(!showMobileMenu);
-  };
-
-  const closeMobileMenu = () => {
-    setShowMobileMenu(false);
-  };
-
-  useEffect(() => {
-    // Estado de autenticación verificado
-  }, [isAuthenticated, guest, authLoading]);
-
   return (
     <>
       <header className={styles.header}>
         <div className={styles.logo}>
-          <span>HOTEL</span>
+          <Link href="/inicio">
+            <span>HOTEL</span>
+          </Link>
         </div>
 
         {/* Botón hamburguesa para móvil */}
@@ -102,86 +108,106 @@ export default function Menu() {
         {/* Navegación desktop */}
         <nav className={styles.nav}>
           <ul>
-            <li>
-              <Link href="/">
+            <li className={isActiveRoute('/inicio') ? styles.active : ''}>
+              <Link href="/inicio">
                 <span>Inicio</span>
               </Link>
             </li>
-            <li className={styles.active}>
+            <li className={isActiveRoute('/reservas') ? styles.active : ''}>
               <Link href="/reservas">
                 <span>Reservas</span>
               </Link>
             </li>
-            <li>
+            <li className={isActiveRoute('/contacto') ? styles.active : ''}>
               <Link href="/contacto">
                 <span>Contacto</span>
               </Link>
             </li>
-            <li>
+            <li className={isActiveRoute('/terminos') ? styles.active : ''}>
               <Link href="/terminos">
                 <span>Términos</span>
               </Link>
             </li>
+            
+            {/* Sección de usuario - solo se renderiza cuando authLoading es false */}
             {!authLoading && (
-              <>
-                {isAuthenticated ? (
-                  <li className={styles.userDropdown} data-dropdown="user">
+              <li className={styles.userSection}>
+                {isAuthenticated && userData ? (
+                  <div className={styles.userDropdown} data-dropdown="user">
                     <div 
                       className={styles.userInfo}
                       onClick={toggleUserDropdown}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={showUserDropdown}
                     >
                       <img 
-                        src={getProfileImage()} 
-                        alt={getDisplayName()} 
+                        src={userData.profileImage}
+                        alt={userData.displayName}
                         className={styles.userAvatar}
                         onError={(e) => {
                           e.target.onerror = null;
                           e.target.src = '/default-user.jpg';
                         }}
                       />
-                      <span className={styles.userName}>{getDisplayName()}</span>
+                      <span className={styles.userName}>{userData.displayName}</span>
+                      <div className={styles.dropdownArrow}>
+                        <svg width="12" height="8" viewBox="0 0 12 8" fill="none">
+                          <path 
+                            d="M1 1.5L6 6.5L11 1.5" 
+                            stroke="currentColor" 
+                            strokeWidth="2" 
+                            strokeLinecap="round" 
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </div>
                     </div>
+                    
                     {showUserDropdown && (
                       <div className={styles.dropdownContent}>
                         <div className={styles.dropdownHeader}>
                           <img 
-                            src={getProfileImage()} 
-                            alt={getDisplayName()}
+                            src={userData.profileImage}
+                            alt={userData.displayName}
                             className={styles.dropdownAvatar}
+                            onError={(e) => {
+                              e.target.onerror = null;
+                              e.target.src = '/default-user.jpg';
+                            }}
                           />
                           <div className={styles.dropdownUserInfo}>
-                            <span className={styles.dropdownName}>{getDisplayName()}</span>
-                            <span className={styles.dropdownEmail}>{guest?.email}</span>
+                            <span className={styles.dropdownName}>{userData.displayName}</span>
+                            <span className={styles.dropdownEmail}>{userData.email}</span>
                           </div>
                         </div>
+                        
                         <div className={styles.dropdownDivider}></div>
-                        <Link href="/perfil">
-                          <span className={styles.dropdownItem}>
-                            <FontAwesomeIcon icon={faUserCircle} /> Mi Perfil
-                          </span>
+                        
+                        <Link href="/perfil" className={styles.dropdownItem}>
+                          <FontAwesomeIcon icon={faUserCircle} />
+                          <span>Mi Perfil</span>
                         </Link>
-                        <Link href="/mis-reservas">
-                          <span className={styles.dropdownItem}>
-                            <FontAwesomeIcon icon={faHistory} /> Mis Reservas
-                          </span>
+                        
+                        <Link href="/mis-reservas" className={styles.dropdownItem}>
+                          <FontAwesomeIcon icon={faHistory} />
+                          <span>Mis Reservas</span>
                         </Link>
+                        
                         <button onClick={logout} className={styles.dropdownItem}>
-                          <FontAwesomeIcon icon={faSignOutAlt} /> Cerrar sesión
+                          <FontAwesomeIcon icon={faSignOutAlt} />
+                          <span>Cerrar sesión</span>
                         </button>
                       </div>
                     )}
-                  </li>
+                  </div>
                 ) : (
-                  <li>
-                    <Link href="/login">
-                      <span className={styles.loginButton}>
-                        <FontAwesomeIcon icon={faUserCircle} className={styles.loginIcon} />
-                        <span className={styles.loginText}>Iniciar sesión</span>
-                      </span>
-                    </Link>
-                  </li>
-                )}                
-              </>
+                  <Link href="/login" className={styles.loginButton}>
+                    <FontAwesomeIcon icon={faUserCircle} className={styles.loginIcon} />
+                    <span className={styles.loginText}>Iniciar sesión</span>
+                  </Link>
+                )}
+              </li>
             )}
           </ul>
         </nav>
@@ -203,15 +229,15 @@ export default function Menu() {
           {/* Navegación móvil */}
           <nav className={styles.mobileNav}>
             <ul>
-              <li>
-                <Link href="/" onClick={closeMobileMenu}>
+              <li className={isActiveRoute('/inicio') ? styles.active : ''}>
+                <Link href="/inicio" onClick={closeMobileMenu}>
                   <span className={styles.mobileNavItem}>
                     <FontAwesomeIcon icon={faHome} />
                     <span>Inicio</span>
                   </span>
                 </Link>
               </li>
-              <li className={styles.active}>
+              <li className={isActiveRoute('/reservas') ? styles.active : ''}>
                 <Link href="/reservas" onClick={closeMobileMenu}>
                   <span className={styles.mobileNavItem}>
                     <FontAwesomeIcon icon={faCalendarAlt} />
@@ -219,7 +245,7 @@ export default function Menu() {
                   </span>
                 </Link>
               </li>
-              <li>
+              <li className={isActiveRoute('/contacto') ? styles.active : ''}>
                 <Link href="/contacto" onClick={closeMobileMenu}>
                   <span className={styles.mobileNavItem}>
                     <FontAwesomeIcon icon={faEnvelope} />
@@ -227,10 +253,10 @@ export default function Menu() {
                   </span>
                 </Link>
               </li>
-              <li>
+              <li className={isActiveRoute('/terminos') ? styles.active : ''}>
                 <Link href="/terminos" onClick={closeMobileMenu}>
                   <span className={styles.mobileNavItem}>
-                    <FontAwesomeIcon icon={faEnvelope} />
+                    <FontAwesomeIcon icon={faFileContract} />
                     <span>Términos</span>
                   </span>
                 </Link>
@@ -241,12 +267,12 @@ export default function Menu() {
           {/* Usuario en móvil */}
           {!authLoading && (
             <div className={styles.mobileUserSection}>
-              {isAuthenticated ? (
+              {isAuthenticated && userData ? (
                 <>
                   <div className={styles.mobileUserInfo}>
                     <img 
-                      src={getProfileImage()} 
-                      alt={getDisplayName()}
+                      src={userData.profileImage}
+                      alt={userData.displayName}
                       className={styles.mobileUserAvatar}
                       onError={(e) => {
                         e.target.onerror = null;
@@ -254,8 +280,8 @@ export default function Menu() {
                       }}
                     />
                     <div className={styles.mobileUserDetails}>
-                      <span className={styles.mobileUserName}>{getDisplayName()}</span>
-                      <span className={styles.mobileUserEmail}>{guest?.email}</span>
+                      <span className={styles.mobileUserName}>{userData.displayName}</span>
+                      <span className={styles.mobileUserEmail}>{userData.email}</span>
                     </div>
                   </div>
                   <div className={styles.mobileUserActions}>
@@ -271,13 +297,7 @@ export default function Menu() {
                         <span>Mis Reservas</span>
                       </span>
                     </Link>
-                    <button 
-                      onClick={() => {
-                        logout();
-                        closeMobileMenu();
-                      }} 
-                      className={styles.mobileUserAction}
-                    >
+                    <button onClick={handleLogout} className={styles.mobileUserAction}>
                       <FontAwesomeIcon icon={faSignOutAlt} />
                       <span>Cerrar sesión</span>
                     </button>

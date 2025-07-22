@@ -118,10 +118,6 @@ export default function ReservarHabitacion() {
     }
   }, [selectedDates, room]);
 
-
-
-
-
   const fetchRoomData = async () => {
     try {
       const response = await fetch(`/api/rooms/${id}`);
@@ -177,16 +173,88 @@ export default function ReservarHabitacion() {
     setSelectedDates(dates);
   };
 
+  // Función para validar solo letras, espacios, tildes y ñ
+  const validateOnlyLetters = (value) => {
+    const regex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/;
+    return regex.test(value);
+  };
+
+  // Función para validar solo números
+  const validateOnlyNumbers = (value) => {
+    const regex = /^\d+$/;
+    return regex.test(value);
+  };
+
+  // Función para validar documento
+  const validateDocument = (value, documentType) => {
+    if (documentType === 'DNI') {
+      return /^\d{8}$/.test(value);
+    } else {
+      // Para otros documentos (Pasaporte, etc.) máximo 13 caracteres alfanuméricos
+      return /^[A-Za-z0-9]{1,13}$/.test(value);
+    }
+  };
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setGuestData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    let validatedValue = value;
+    let isValid = true;
 
-    // Limpiar errores de búsqueda cuando se modifique el documento
-    if (name === 'document') {
-      setSearchError(null);
+    // Aplicar validaciones según el campo
+    switch (name) {
+      case 'document':
+        if (value.length > 0) {
+          if (guestData.documentType === 'DNI') {
+            // Solo números, máximo 8 dígitos
+            if (!/^\d*$/.test(value) || value.length > 8) {
+              isValid = false;
+            }
+          } else {
+            // Otros documentos: alfanumérico, máximo 13 caracteres
+            if (!/^[A-Za-z0-9]*$/.test(value) || value.length > 13) {
+              isValid = false;
+            }
+          }
+        }
+        break;
+      
+      case 'firstName':
+      case 'lastName':
+      case 'origin':
+        // Solo letras, espacios, tildes y ñ
+        if (value.length > 0 && !validateOnlyLetters(value)) {
+          isValid = false;
+        }
+        break;
+      
+      case 'phone':
+        // Solo números, máximo 15 dígitos
+        if (value.length > 0) {
+          if (!/^\d*$/.test(value) || value.length > 15) {
+            isValid = false;
+          }
+        }
+        break;
+      
+      case 'email':
+        // Para email no restringimos caracteres, solo validaremos formato al final
+        break;
+      
+      default:
+        break;
+    }
+
+    // Solo actualizar el estado si la entrada es válida
+    if (isValid) {
+      setGuestData(prev => ({
+        ...prev,
+        [name]: validatedValue
+      }));
+
+      // Limpiar errores de búsqueda cuando se modifique el documento
+      if (name === 'document') {
+        setSearchError(null);
+      }
     }
   };
 
@@ -249,17 +317,79 @@ export default function ReservarHabitacion() {
       return false;
     }
 
-    const requiredFields = ['document', 'firstName', 'lastName', 'phone', 'email', 'origin'];
-    for (const field of requiredFields) {
-      if (!guestData[field].trim()) {
-        setError(`El campo ${field} es requerido`);
-        return false;
+    // Validar documento
+    if (!guestData.document.trim()) {
+      setError('El número de documento es requerido');
+      return false;
+    }
+
+    if (!validateDocument(guestData.document, guestData.documentType)) {
+      if (guestData.documentType === 'DNI') {
+        setError('El DNI debe tener exactamente 8 dígitos numéricos');
+      } else {
+        setError('El documento debe tener entre 1 y 13 caracteres alfanuméricos');
       }
+      return false;
+    }
+
+    // Validar nombres
+    if (!guestData.firstName.trim()) {
+      setError('El nombre es requerido');
+      return false;
+    }
+
+    if (!validateOnlyLetters(guestData.firstName)) {
+      setError('El nombre solo puede contener letras');
+      return false;
+    }
+
+    // Validar apellidos
+    if (!guestData.lastName.trim()) {
+      setError('Los apellidos son requeridos');
+      return false;
+    }
+
+    if (!validateOnlyLetters(guestData.lastName)) {
+      setError('Los apellidos solo pueden contener letras');
+      return false;
+    }
+
+    // Validar teléfono
+    if (!guestData.phone.trim()) {
+      setError('El teléfono es requerido');
+      return false;
+    }
+
+    if (!validateOnlyNumbers(guestData.phone)) {
+      setError('El teléfono solo puede contener números');
+      return false;
+    }
+
+    if (guestData.phone.length < 7 || guestData.phone.length > 15) {
+      setError('El teléfono debe tener entre 7 y 15 dígitos');
+      return false;
+    }
+
+    // Validar email
+    if (!guestData.email.trim()) {
+      setError('El email es requerido');
+      return false;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(guestData.email)) {
       setError('Email inválido');
+      return false;
+    }
+
+    // Validar procedencia
+    if (!guestData.origin.trim()) {
+      setError('La procedencia es requerida');
+      return false;
+    }
+
+    if (!validateOnlyLetters(guestData.origin)) {
+      setError('La procedencia solo puede contener letras');
       return false;
     }
 
@@ -352,8 +482,6 @@ export default function ReservarHabitacion() {
     }
 };
 
-
-
   if (!isAuthenticated) {
     return (
       <div className={styles.container}>
@@ -384,15 +512,13 @@ export default function ReservarHabitacion() {
         <Menu />
         <div className={styles.successContainer}>
           <FontAwesomeIcon icon={faCheckCircle} className={styles.successIcon} />
-          <h2>¡Reserva y Pago Exitosos!</h2>
-          <p>Su reserva ha sido confirmada y pagada. Será redirigido en breve...</p>
+          <h2>¡Reserva Exitosa</h2>
+          <p>Su reserva ha sido confirmada. Será redirigido en breve...</p>
         </div>
       </div>
     );
   }
   
-
-
     // Estructura HTML actualizada para el componente de reserva
   return (
     <div className={styles.container}>
@@ -494,7 +620,7 @@ export default function ReservarHabitacion() {
                       name="document"
                       value={guestData.document}
                       onChange={handleInputChange}
-                      maxLength={13}
+                      placeholder={guestData.documentType === 'DNI' ? '8 dígitos' : 'Máx. 13 caracteres'}
                       disabled={searching || (!guestData._editable && guestData.document && guestData.document.length > 0)}
                       required
                     />
@@ -526,6 +652,7 @@ export default function ReservarHabitacion() {
                     name="firstName"
                     value={guestData.firstName}
                     onChange={handleInputChange}
+                    placeholder="Nombres"
                     disabled={!guestData._editable && guestData.firstName && guestData.firstName.length > 0}
                     required
                   />
@@ -538,6 +665,7 @@ export default function ReservarHabitacion() {
                     name="lastName"
                     value={guestData.lastName}
                     onChange={handleInputChange}
+                    placeholder="Apellidos"
                     disabled={!guestData._editable && guestData.lastName && guestData.lastName.length > 0}
                     required
                   />
@@ -552,6 +680,7 @@ export default function ReservarHabitacion() {
                     name="phone"
                     value={guestData.phone}
                     onChange={handleInputChange}
+                    placeholder="Telefono (9 digitos)"
                     disabled={!guestData._editable && guestData.phone && guestData.phone.length > 0}
                     required
                   />
@@ -566,6 +695,7 @@ export default function ReservarHabitacion() {
                     name="email"
                     value={guestData.email}
                     onChange={handleInputChange}
+                    placeholder="ejemplo@correo.com"
                     disabled={!guestData._editable && guestData.email && guestData.email.length > 0}
                     required
                   />
@@ -674,8 +804,6 @@ export default function ReservarHabitacion() {
           
         </div>
       </div>
-      
-
     </div>
   );
 }
