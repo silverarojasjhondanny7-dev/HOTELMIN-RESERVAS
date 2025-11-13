@@ -1,0 +1,200 @@
+/* src/styles/contacto.module.css */
+
+/* Page Header */
+.pageHeader {
+  position: relative;
+  padding: 4rem 1rem;
+  text-align: center;
+  color: white;
+  background: url('/hotel-exterior.jpg') no-repeat center center/cover;
+  background-color: var(--primary-dark, #1a252f);
+}
+
+.headerOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(26, 37, 47, 0.7); /* Darker overlay */
+}
+
+.headerContent {
+  position: relative;
+  z-index: 2;
+}
+
+.headerContent h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.headerContent p {
+  font-size: 1.125rem;
+  font-weight: 300;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* Main Content */
+.mainContent {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+}
+
+.contactGrid {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 3rem;
+  background-color: var(--card-bg, #ffffff);
+  padding: 2rem;
+  border-radius: var(--border-radius-xl, 16px);
+  box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.08));
+  border: 1px solid var(--border-color, #e8e8e8);
+}
+
+/* Info Section */
+.infoSection h2, .formSection h2 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--primary-dark, #1a252f);
+  margin-bottom: 1rem;
+}
+
+.infoSection p {
+  color: var(--light-text, #636e72);
+  line-height: 1.6;
+  margin-bottom: 2rem;
+}
+
+.infoList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.infoList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.infoIcon {
+  font-size: 1.25rem;
+  color: var(--accent-color, #3498db);
+  margin-top: 5px;
+  width: 20px;
+}
+
+.infoList strong {
+  display: block;
+  font-weight: 600;
+  color: var(--text-color, #2d3436);
+  margin-bottom: 0.25rem;
+}
+
+.infoList span, .infoList a {
+  color: var(--light-text, #636e72);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.infoList a:hover {
+  color: var(--accent-color, #3498db);
+}
+
+/* Form Section */
+.contactForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.formGroup label {
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  color: var(--text-color, #2d3436);
+}
+
+.formGroup input, .formGroup textarea {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border-color, #e8e8e8);
+  border-radius: var(--border-radius, 8px);
+  font-size: 1rem;
+  transition: all 0.2s ease;
+  background-color: var(--light-bg, #f7f9fc);
+}
+
+.formGroup input:focus, .formGroup textarea:focus {
+  outline: none;
+  border-color: var(--accent-color, #3498db);
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+  background-color: #fff;
+}
+
+.formGroup textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.submitButton {
+  padding: 0.9rem 1.5rem;
+  border: none;
+  border-radius: var(--border-radius, 8px);
+  background-color: var(--primary-color, #2c3e50);
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 1rem;
+}
+
+.submitButton:hover {
+  background-color: var(--primary-light, #34495e);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Footer */
+.footer {
+  background-color: var(--primary-dark, #1a252f);
+  color: #bdc3c7;
+  text-align: center;
+  padding: 1.5rem;
+  margin-top: 3rem;
+  font-size: 0.875rem;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+  .contactGrid {
+    grid-template-columns: 1fr;
+    padding: 1.5rem;
+  }
+  .mainContent {
+    padding: 2rem 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .headerContent h1 {
+    font-size: 2rem;
+  }
+  .headerContent p {
+    font-size: 1rem;
+  }
+  .infoSection h2, .formSection h2 {
+    font-size: 1.5rem;
+  }
+}

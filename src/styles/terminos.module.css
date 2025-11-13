@@ -1,0 +1,287 @@
+/* src/styles/terminos.module.css */
+
+/* Page Header */
+.pageHeader {
+  position: relative;
+  padding: 5rem 1rem; /* Increased padding */
+  text-align: center;
+  color: white;
+  background-color: var(--primary-dark, #1a252f);
+  overflow: hidden; /* For pattern */
+}
+
+.headerOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(26, 37, 47, 0.8); /* Slightly darker overlay */
+  background-image: url('/images/hotel-pattern.svg');
+  background-size: cover;
+  opacity: 0.15; /* Slightly more visible pattern */
+}
+
+.headerContent {
+  position: relative;
+  z-index: 2;
+}
+
+.headerContent h1 {
+  font-size: 3rem; /* Larger title */
+  font-weight: 800; /* Bolder title */
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.05em; /* Tighter letter spacing */
+  text-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); /* Stronger shadow */
+}
+
+.headerContent p {
+  font-size: 1.25rem; /* Larger subtitle */
+  font-weight: 300;
+  max-width: 700px; /* Wider subtitle */
+  margin: 0.5rem auto 0 auto;
+  line-height: 1.5;
+}
+
+/* Main Content */
+.mainContent {
+  max-width: 960px; /* Slightly wider content area */
+  margin: 0 auto;
+  padding: 4rem 1.5rem; /* Increased padding */
+}
+
+.termsContainer {
+  background-color: var(--card-bg, #ffffff);
+  padding: 3.5rem; /* Increased padding */
+  border-radius: var(--border-radius-xl, 16px);
+  box-shadow: var(--shadow-xl, 0 12px 32px rgba(0, 0, 0, 0.12)); /* Stronger shadow */
+  border: 1px solid var(--soft-border, #e2e8f0); /* Softer border */
+}
+
+.lastUpdated {
+  text-align: right; /* Align to right */
+  font-style: italic;
+  color: var(--light-text, #636e72);
+  margin-bottom: 3rem; /* More space */
+  padding-bottom: 1.5rem; /* More space */
+  border-bottom: 1px solid var(--soft-border, #e2e8f0); /* Softer border */
+  font-size: 0.95rem; /* Slightly larger */
+}
+
+.termsContainer section {
+  margin-bottom: 3.5rem; /* More space between sections */
+  padding-bottom: 1.5rem; /* Padding within section */
+  border-bottom: 1px dashed var(--soft-border, #e2e8f0); /* Dashed separator */
+}
+
+.termsContainer section:last-of-type {
+  border-bottom: none; /* No border for the last section */
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.termsContainer h2 {
+  font-size: 1.8rem; /* Larger H2 */
+  font-weight: 700; /* Bolder H2 */
+  color: var(--primary-dark, #1a252f);
+  margin-bottom: 1.5rem; /* More space */
+  padding-bottom: 0.75rem; /* More space */
+  border-bottom: 3px solid var(--accent-color, #3498db); /* Thicker accent border */
+  display: inline-block; /* To make border only as wide as text */
+  line-height: 1.2;
+}
+
+.termsContainer h3 {
+  font-size: 1.4rem; /* Larger H3 */
+  font-weight: 600;
+  color: var(--primary-color, #2c3e50);
+  margin-top: 2rem; /* More space */
+  margin-bottom: 1rem;
+  position: relative;
+  padding-left: 1.5rem; /* Indent for visual cue */
+}
+
+.termsContainer h3::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px; /* Accent bar */
+  height: 8px;
+  background-color: var(--accent-color, #3498db);
+  border-radius: 50%;
+}
+
+.termsContainer p, .termsContainer li {
+  font-size: 1.05rem; /* Slightly larger base text */
+  line-height: 1.9; /* Increased line height for readability */
+  color: var(--text-color, #2d3436);
+  margin-bottom: 1rem;
+}
+
+.termsContainer ul {
+  padding-left: 25px; /* More indent */
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  list-style: none; /* Remove default bullets */
+}
+
+.termsContainer li {
+  margin-bottom: 1rem; /* More space between list items */
+  position: relative;
+  padding-left: 1.5rem; /* Indent for custom bullet */
+}
+
+.termsContainer li::before {
+  content: '•'; /* Custom bullet point */
+  position: absolute;
+  left: 0;
+  color: var(--accent-color, #3498db);
+  font-weight: bold;
+  font-size: 1.2em;
+  line-height: 1;
+}
+
+.termsContainer strong {
+  font-weight: 700; /* Bolder strong text */
+  color: var(--primary-color, #2c3e50);
+}
+
+/* CTA Section */
+.ctaSection {
+  background: linear-gradient(135deg, var(--primary-color, #2c3e50) 0%, var(--primary-light, #34495e) 100%); /* Stronger background */
+  border: 1px solid var(--soft-border, #e2e8f0);
+  border-radius: var(--border-radius-xl, 16px);
+  padding: 3rem; /* More padding */
+  text-align: center;
+  margin-top: 4rem; /* More space */
+  box-shadow: var(--shadow-xl, 0 12px 32px rgba(0, 0, 0, 0.12)); /* Stronger shadow */
+  color: white; /* White text for contrast */
+}
+
+.ctaSection p {
+  font-size: 1.25rem; /* Larger text */
+  font-weight: 500;
+  color: white; /* White text */
+  margin: 0 0 2rem 0; /* More space */
+  line-height: 1.6;
+}
+
+.ctaActions {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem; /* More space between buttons */
+  flex-wrap: wrap;
+}
+
+.ctaButton, .ctaButtonSecondary {
+  display: inline-flex; /* Use flex for icon alignment */
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 2.2rem; /* Larger buttons */
+  border-radius: 50px;
+  font-weight: 700; /* Bolder buttons */
+  font-size: 1rem;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.ctaButton {
+  background-color: var(--accent-color, #3498db);
+  color: white;
+  border-color: var(--accent-color, #3498db);
+}
+
+.ctaButton:hover {
+  background-color: #2980b9;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(52, 152, 219, 0.3);
+}
+
+.ctaButtonSecondary {
+  background-color: transparent;
+  color: white; /* White text for dark background */
+  border-color: white; /* White border */
+}
+
+.ctaButtonSecondary:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: white;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(255, 255, 255, 0.1);
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+  .headerContent h1 {
+    font-size: 2.5rem;
+  }
+  .headerContent p {
+    font-size: 1.1rem;
+  }
+  .mainContent {
+    padding: 3rem 1rem;
+  }
+  .termsContainer {
+    padding: 2.5rem;
+  }
+  .termsContainer h2 {
+    font-size: 1.6rem;
+  }
+  .termsContainer h3 {
+    font-size: 1.3rem;
+  }
+  .termsContainer p, .termsContainer li {
+    font-size: 0.95rem;
+  }
+  .ctaSection {
+    padding: 2.5rem;
+  }
+  .ctaSection p {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .pageHeader {
+    padding: 4rem 1rem;
+  }
+  .headerContent h1 {
+    font-size: 2rem;
+  }
+  .headerContent p {
+    font-size: 1rem;
+  }
+  .mainContent {
+    padding: 2rem 0.75rem;
+  }
+  .termsContainer {
+    padding: 1.5rem;
+  }
+  .termsContainer h2 {
+    font-size: 1.4rem;
+  }
+  .termsContainer h3 {
+    font-size: 1.1rem;
+  }
+  .termsContainer p, .termsContainer li {
+    font-size: 0.9rem;
+  }
+  .ctaSection {
+    padding: 2rem;
+  }
+  .ctaSection p {
+    font-size: 1rem;
+  }
+  .ctaActions {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .ctaButton, .ctaButtonSecondary {
+    width: 100%;
+    padding: 0.9rem 1.5rem;
+  }
+}
+

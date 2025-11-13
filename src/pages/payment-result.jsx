@@ -5,6 +5,16 @@ import Link from 'next/link';
 import axios from 'axios';
 import Modal from '@/components/Modal';
 import styles from '@/styles/payment-result.module.css';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { 
+    faSpinner, 
+    faInfoCircle, 
+    faCheckCircle, 
+    faExclamationTriangle, 
+    faTimesCircle,
+    faHotel,
+    faClock
+} from '@fortawesome/free-solid-svg-icons';
 
 const PaymentResultPage = () => {
     const router = useRouter();
@@ -225,7 +235,7 @@ const PaymentResultPage = () => {
                     <div className={styles.loadingContainer}>
                         <div className={styles.spinner}></div>
                         <h2 className={styles.title}>Procesando Pago...</h2>
-                        <p className={styles.message}>⏳ Verificando la autorización del pago, por favor espera...</p>
+                        <p className={styles.message}><FontAwesomeIcon icon={faSpinner} spin /> Verificando la autorización del pago, por favor espera...</p>
                     </div>
                 </div>
             </Modal>
@@ -247,10 +257,10 @@ const PaymentResultPage = () => {
                             <h2 className={styles.title}>¡Pago Exitoso!</h2>
                             {alreadyProcessed && (
                                 <div className={styles.infoAlert}>
-                                    ℹ️ Esta página fue recargada. Los datos mostrados corresponden al resultado del pago ya procesado.
+                                    <FontAwesomeIcon icon={faInfoCircle} /> Esta página fue recargada. Los datos mostrados corresponden al resultado del pago ya procesado.
                                 </div>
                             )}
-                            <p className={styles.message}>✅ Tu pago ha sido {paymentResult.confirmed ? 'confirmado' : 'autorizado'}.</p>
+                            <p className={styles.message}><FontAwesomeIcon icon={faCheckCircle} /> Tu pago ha sido {paymentResult.confirmed ? 'confirmado' : 'autorizado'}.</p>
                             
                             <div className={styles.paymentDetails}>
                                 <div className={styles.detailRow}>
@@ -266,11 +276,11 @@ const PaymentResultPage = () => {
                             {/* Estado del pago */}
                             {paymentResult.confirmed ? (
                                 <div className={styles.statusSuccess}>
-                                    ✅ Pago confirmado exitosamente
+                                    <FontAwesomeIcon icon={faCheckCircle} /> Pago confirmado exitosamente
                                 </div>
                             ) : (
                                 <div className={styles.statusWarning}>
-                                    ⚠️ Pago autorizado pero pendiente de confirmación
+                                    <FontAwesomeIcon icon={faExclamationTriangle} /> Pago autorizado pero pendiente de confirmación
                                     {paymentResult.confirmationError && (
                                         <div className={styles.errorText}>
                                             Error de confirmación: {paymentResult.confirmationError}
@@ -282,7 +292,7 @@ const PaymentResultPage = () => {
                             {/* Estado de la reserva */}
                             {paymentResult.reservationCreated ? (
                                 <div className={styles.reservationSuccess}>
-                                    🏨 Reserva creada exitosamente
+                                    <FontAwesomeIcon icon={faHotel} /> Reserva creada exitosamente
                                     {paymentResult.reservationId && (
                                         <div className={styles.detailRow}>
                                             <span className={styles.label}>ID de Reserva:</span>
@@ -292,7 +302,7 @@ const PaymentResultPage = () => {
                                 </div>
                             ) : (
                                 <div className={styles.reservationError}>
-                                    ❌ Error al crear la reserva
+                                    <FontAwesomeIcon icon={faTimesCircle} /> Error al crear la reserva
                                     {paymentResult.reservationError && (
                                         <div className={styles.errorText}>
                                             {paymentResult.reservationError}
@@ -327,7 +337,7 @@ const PaymentResultPage = () => {
                                 </svg>
                             </div>
                             <h2 className={styles.title}>Error en el Pago</h2>
-                            <p className={styles.message}>❌ {paymentResult.message || 'El pago no pudo ser procesado.'}</p>
+                            <p className={styles.message}><FontAwesomeIcon icon={faTimesCircle} /> {paymentResult.message || 'El pago no pudo ser procesado.'}</p>
                             <div className={styles.paymentDetails}>
                                 <div className={styles.detailRow}>
                                     <span className={styles.label}>Código de Error:</span>
@@ -361,7 +371,7 @@ const PaymentResultPage = () => {
                             </svg>
                         </div>
                         <h2 className={styles.title}>Error en el Pago</h2>
-                        <p className={styles.message}>❌ {error}</p>
+                        <p className={styles.message}><FontAwesomeIcon icon={faTimesCircle} /> {error}</p>
                         <div className={styles.actions}>
                             <Link href="/" className={styles.primaryButton}>
                                 Volver al inicio
@@ -408,7 +418,7 @@ const PaymentResultPage = () => {
                             </svg>
                         </div>
                         <h2 className={styles.title}>Tiempo Agotado</h2>
-                        <p className={styles.message}>⏰ El tiempo para completar el pago ha expirado.</p>
+                        <p className={styles.message}><FontAwesomeIcon icon={faClock} /> El tiempo para completar el pago ha expirado.</p>
                         <div className={styles.actions}>
                             <Link href="/" className={styles.primaryButton}>
                                 Intentar de nuevo
@@ -431,7 +441,7 @@ const PaymentResultPage = () => {
                         </svg>
                     </div>
                     <h2 className={styles.title}>Error en el Pago</h2>
-                    <p className={styles.message}>Hubo un problema al procesar tu pago. Por favor, inténtalo de nuevo.</p>
+                    <p className={styles.message}><FontAwesomeIcon icon={faTimesCircle} /> Hubo un problema al procesar tu pago. Por favor, inténtalo de nuevo.</p>
                     <div className={styles.actions}>
                         <Link href="/" className={styles.primaryButton}>
                             Volver al inicio

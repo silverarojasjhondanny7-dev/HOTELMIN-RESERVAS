@@ -1,3 +1,7 @@
+.payment-page-background {
+  background: linear-gradient(135deg, #eff6ff 0%, #f1f5f9 100%); /* Light blue to light gray gradient */
+}
+
 :root {
   --primary-color: #1d3557;
   --secondary-color: #e9c46a;

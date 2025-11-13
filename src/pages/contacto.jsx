@@ -1,120 +1,101 @@
 import React from 'react';
+import Head from 'next/head';
 import Menu from './menu';
+import styles from '@/styles/contacto.module.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPhone, faEnvelope, faMapMarkerAlt, faClock } from '@fortawesome/free-solid-svg-icons';
 
 const ContactoPage = () => {
     return (
-        <div className="contacto-page">
+        <>
+            <Head>
+                <title>Hotel - Contacto</title>
+                <meta name="description" content="Póngase en contacto con nosotros. Estamos aquí para ayudarle con sus reservas y consultas." />
+            </Head>
+            
             <Menu />
-            <main style={{ padding: '40px 15px', maxWidth: '900px', margin: '0 auto' }}>
-                <h1 style={{
-                    textAlign: 'center',
-                    marginBottom: '30px',
-                    color: '#2c3e50',
-                    fontSize: '1.8rem',
-                    fontWeight: '600'
-                }}>
-                    Contáctenos
-                </h1>
 
-                <section style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                    gap: '25px',
-                    marginBottom: '40px'
-                }}>
-                    <div style={cardStyle()}>
-                        <h3 style={sectionTitleStyle()}>Información</h3>
-                        <p><FontAwesomeIcon icon={faMapMarkerAlt} /> <strong>Dirección:</strong><br />Av. Principal 123, Cusco</p>
-                        <p><FontAwesomeIcon icon={faPhone} /> <strong>Teléfono:</strong> +51 84 123-4567</p>
-                        <p><strong>Fax:</strong> +51 84 123-4568</p>
-                        <p><FontAwesomeIcon icon={faEnvelope} /> <strong>Email:</strong><br />
-                            <a href="mailto:reservas@hotelvallecelajes.com">reservas@hotelvallecelajes.com</a>
+            <header className={styles.pageHeader}>
+                <div className={styles.headerOverlay}></div>
+                <div className={styles.headerContent}>
+                    <h1>Contáctenos</h1>
+                    <p>Estamos aquí para ayudarle. Envíenos un mensaje o llámenos.</p>
+                </div>
+            </header>
+
+            <main className={styles.mainContent}>
+                <div className={styles.contactGrid}>
+                    {/* Contact Info Section */}
+                    <section className={styles.infoSection}>
+                        <h2>Información de Contacto</h2>
+                        <p>
+                            No dude en ponerse en contacto con nosotros para cualquier consulta o para realizar su reserva. Nuestro equipo está disponible para atenderle.
                         </p>
-                    </div>
+                        <ul className={styles.infoList}>
+                            <li>
+                                <FontAwesomeIcon icon={faMapMarkerAlt} className={styles.infoIcon} />
+                                <div>
+                                    <strong>Dirección:</strong>
+                                    <span>Av. Principal 123, Cusco, Perú</span>
+                                </div>
+                            </li>
+                            <li>
+                                <FontAwesomeIcon icon={faPhone} className={styles.infoIcon} />
+                                <div>
+                                    <strong>Teléfono:</strong>
+                                    <a href="tel:+51841234567">+51 84 123-4567</a>
+                                </div>
+                            </li>
+                            <li>
+                                <FontAwesomeIcon icon={faEnvelope} className={styles.infoIcon} />
+                                <div>
+                                    <strong>Email:</strong>
+                                    <a href="mailto:reservas@hotelvallecelajes.com">reservas@hotelvallecelajes.com</a>
+                                </div>
+                            </li>
+                            <li>
+                                <FontAwesomeIcon icon={faClock} className={styles.infoIcon} />
+                                <div>
+                                    <strong>Recepción:</strong>
+                                    <span>Disponible 24/7</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
 
-                    <div style={cardStyle()}>
-                        <h3 style={sectionTitleStyle()}>Horarios</h3>
-                        <p><FontAwesomeIcon icon={faClock} /> <strong>Recepción:</strong> 24/7</p>
-                        <p><strong>Atención:</strong><br />L-V: 8am - 8pm<br />S-D: 9am - 6pm</p>
-                        <p><strong>Check-in:</strong> 2pm<br /><strong>Check-out:</strong> 12pm</p>
-                    </div>
-                </section>
-
-                <section style={cardStyle('#f5fafd')}>
-                    <h3 style={sectionTitleStyle()}>Formulario</h3>
-                    <form style={{ display: 'grid', gap: '15px' }}>
-                        <input type="text" placeholder="Tu nombre" required style={inputStyle()} />
-                        <input type="email" placeholder="Tu correo" required style={inputStyle()} />
-                        <textarea rows="4" placeholder="Tu mensaje..." required style={inputStyle()} />
-                        <button type="submit" style={buttonStyle('#3498db')}>Enviar</button>
-                    </form>
-                </section>
-
-                <section style={{ marginTop: '35px', textAlign: 'center' }}>
-                    <h3 style={{ fontSize: '1.1rem', marginBottom: '12px', color: '#2c3e50' }}>¿Prefieres llamarnos o escribirnos?</h3>
-                    <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                        <a href="tel:+51841234567" style={buttonStyle('#2ecc71')}>
-                            <FontAwesomeIcon icon={faPhone} /> Llamar
-                        </a>
-                        <a href="mailto:reservas@hotelvallecelajes.com" style={buttonStyle('#e67e22')}>
-                            <FontAwesomeIcon icon={faEnvelope} /> Email
-                        </a>
-                    </div>
-                </section>
+                    {/* Contact Form Section */}
+                    <section className={styles.formSection}>
+                        <h2>Envíenos un Mensaje</h2>
+                        <form className={styles.contactForm}>
+                            <div className={styles.formGroup}>
+                                <label htmlFor="name">Nombre</label>
+                                <input type="text" id="name" name="name" placeholder="Su nombre completo" required />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label htmlFor="email">Correo Electrónico</label>
+                                <input type="email" id="email" name="email" placeholder="su.correo@ejemplo.com" required />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label htmlFor="subject">Asunto</label>
+                                <input type="text" id="subject" name="subject" placeholder="Motivo de su consulta" required />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label htmlFor="message">Mensaje</label>
+                                <textarea id="message" name="message" rows="5" placeholder="Escriba su mensaje aquí..." required></textarea>
+                            </div>
+                            <button type="submit" className={styles.submitButton}>
+                                Enviar Mensaje
+                            </button>
+                        </form>
+                    </section>
+                </div>
             </main>
 
-            <footer style={{
-                marginTop: '50px',
-                padding: '15px',
-                backgroundColor: '#2c3e50',
-                color: 'white',
-                textAlign: 'center',
-                fontSize: '0.8rem'
-            }}>
-                &copy; {new Date().getFullYear()} Hotel Valle de los Celajes
+            <footer className={styles.footer}>
+                &copy; {new Date().getFullYear()} Hotel
             </footer>
-        </div>
+        </>
     );
 };
-
-// Estilos compactos
-const cardStyle = (bg = '#ffffff') => ({
-    backgroundColor: bg,
-    padding: '20px',
-    borderRadius: '10px',
-    boxShadow: '0 4px 10px rgba(0,0,0,0.05)',
-    fontSize: '0.95rem',
-    lineHeight: '1.6',
-    color: '#333'
-});
-
-const sectionTitleStyle = () => ({
-    color: '#2c3e50',
-    marginBottom: '15px',
-    fontSize: '1.1rem',
-    fontWeight: '600'
-});
-
-const inputStyle = () => ({
-    padding: '10px 12px',
-    borderRadius: '6px',
-    border: '1px solid #ccc',
-    fontSize: '0.95rem',
-    width: '100%'
-});
-
-const buttonStyle = (bgColor) => ({
-    backgroundColor: bgColor,
-    color: 'white',
-    padding: '10px 20px',
-    borderRadius: '6px',
-    textDecoration: 'none',
-    fontWeight: 'bold',
-    fontSize: '0.9rem',
-    border: 'none',
-    cursor: 'pointer'
-});
 
 export default ContactoPage;

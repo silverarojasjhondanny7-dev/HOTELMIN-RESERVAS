@@ -690,35 +690,54 @@
   flex-direction: column;
   gap: 1rem;
   margin-top: 1.5rem;
+  padding: 0.5rem;
 }
 
 .modalButton {
-  padding: 0.75rem;
+  padding: 0.8rem 1.5rem;
   border: none;
-  border-radius: 5px;
-  background-color: #c53030; /* Rojo */
-  color: white;
+  border-radius: 8px;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: all 0.2s ease-in-out;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
-.modalButton:hover {
-  background-color: #9b2c2c;
+.modalButton {
+  background-color: #2563eb; /* primary-600 */
+  color: white;
+  box-shadow: 0 4px 14px 0 rgb(37 99 235 / 39%);
+}
+
+.modalButton:hover:not(:disabled) {
+  background-color: #1d4ed8; /* primary-700 */
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px 0 rgb(37 99 235 / 45%);
 }
 
 .modalButton.hotelPaymentButton {
-  background-color: #2c5282; /* Azul */
+  background-color: #f1f5f9; /* secondary-100 */
+  color: #334155; /* secondary-700 */
+  border: 1px solid #e2e8f0; /* secondary-200 */
+  box-shadow: none;
 }
 
-.modalButton.hotelPaymentButton:hover {
-  background-color: #2a4365;
+.modalButton.hotelPaymentButton:hover:not(:disabled) {
+  background-color: #e2e8f0; /* secondary-200 */
+  border-color: #cbd5e1; /* secondary-300 */
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px -2px rgb(0 0 0 / 0.05);
 }
 
 .modalButton:disabled {
-  background-color: #4a5568;
+  background-color: #94a3b8; /* secondary-400 */
+  color: #e2e8f0; /* secondary-200 */
   cursor: not-allowed;
+  opacity: 0.7;
 }
 
 @keyframes modalSlideIn {
